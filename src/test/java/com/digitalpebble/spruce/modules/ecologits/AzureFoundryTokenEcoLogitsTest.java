@@ -146,6 +146,17 @@ public class AzureFoundryTokenEcoLogitsTest {
         assertEquals(expectedGap, COVERAGE_GAP.getString(enriched));
     }
 
+    // the test coefficients have no 6.2-astra model
+    @Test
+    void testReportsModelWithoutCoefficientsAsCoverageGap() {
+        Row row = createRow(schema, "Foundry Models", "6.2-astra ShCo Opt Flex Gl 1M Tokens", "1M", 1.0);
+        Map<Column, Object> enriched = new HashMap<>();
+        module.enrich(row, enriched);
+
+        assertNull(enriched.get(ENERGY_USED));
+        assertEquals("model=6.2-astra", COVERAGE_GAP.getString(enriched));
+    }
+
     @Test
     void testAcceptsFoundryModelsCategory() {
         Row row = createRow(schema, "Foundry Models", "GPT 5 outpt Glbl 1M Tokens", "1M", 1.0);
@@ -210,6 +221,8 @@ public class AzureFoundryTokenEcoLogitsTest {
                 Arguments.of("o1 1217 Outp Data Zone Tokens", "o1 1217", "output"),
                 Arguments.of("gpt rt aud 0828 cchd Inp glbl Tokens", "gpt rt aud 0828", "input"),
                 Arguments.of("5.4 pro Batch inp Dz 1M Tokens", "5.4 pro", "input"),
+                Arguments.of("6.2-astra LoCo Opt Std Gl 1M Tokens", "6.2-astra", "output"),
+                Arguments.of("6.2-sol ShCo Opt Flex Gl 1M Tokens", "6.2-sol", "output"),
                 // no "Tokens" → not a token meter
                 Arguments.of("Code-Interpreter-global Session", null, null),
                 // no input/output marker
