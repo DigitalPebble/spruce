@@ -1,4 +1,4 @@
-Contributing to Spruce
+Contributing to SPRUCE
 ============================
 
 Thank you for your intention to contribute to Spruce. As an open-source community, we highly appreciate contributions to our project.
@@ -10,6 +10,8 @@ To make the process smooth for the project *committers* (those who review and ac
 We use GitHub Issues and Pull Requests for tracking contributions. We
 expect participants to adhere to the GitHub Community Guidelines (found
 at <https://help.github.com/articles/github-community-guidelines/> ) as well as our [Code of Conduct](CODE_OF_CONDUCT.md).
+
+Before you contribute, please have a look at our [AI policy](AI_POLICY).
 
 Please note that your contributions will be under the [ASF v2 license](LICENSE).
 
