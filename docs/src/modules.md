@@ -306,9 +306,9 @@ initially ships with Azure OpenAI mappings.
     `AzureFoundryMappingGenerator`, appends new mappings for supported Foundry meters, taking
     their names from the
     [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices).
-    Its `SOURCES` table gives the EcoLogits provider of each supported Azure product and the
-    prefixes to try in front of the meter label, whose spaces become hyphens: under
-    `Azure OpenAI`, `gpt 5 mini` is `gpt-5-mini` and `6-sol` is `gpt-6-sol`.
+    It has a list of the supported Azure products. For each one it knows the EcoLogits provider
+    and the prefixes to try in front of the model label, with the spaces of the label replaced by
+    hyphens: under `Azure OpenAI`, `gpt 5 mini` is `gpt-5-mini` and `6-sol` is `gpt-6-sol`.
     A GitHub Action runs both generators every month and opens a pull request with the changes.
 
 ## Stage 3 — Efficiency and intensity factors

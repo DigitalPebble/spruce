@@ -10,6 +10,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
@@ -17,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -66,10 +69,12 @@ public class AzureFoundryMappingGeneratorTest {
     private void enqueuePage(String nextPageLink, String... productsAndMeters) {
         List<String> items = new ArrayList<>();
         for (int i = 0; i < productsAndMeters.length; i += 2) {
-            items.add("{\"productName\":\"" + productsAndMeters[i] + "\",\"meterName\":\"" + productsAndMeters[i + 1] + "\"}");
+            items.add("{\"productName\":\"" + productsAndMeters[i]
+                    + "\",\"meterName\":\"" + productsAndMeters[i + 1] + "\"}");
         }
         String next = nextPageLink == null ? "null" : "\"" + nextPageLink + "\"";
-        server.enqueue(new MockResponse().setBody("{\"Items\":[" + String.join(",", items) + "],\"NextPageLink\":" + next + "}"));
+        server.enqueue(new MockResponse()
+                .setBody("{\"Items\":[" + String.join(",", items) + "],\"NextPageLink\":" + next + "}"));
     }
 
     private List<String> update() throws IOException {
@@ -113,19 +118,55 @@ public class AzureFoundryMappingGeneratorTest {
     }
 
     @Test
-    void testAddsNothingWithoutMatch() throws IOException {
-        enqueuePage(null,
+    void testFailsOnNextPageLinkToOtherOrigin() throws IOException {
+        try (MockWebServer other = new MockWebServer()) {
+            other.start();
+            other.enqueue(new MockResponse().setBody("{\"Items\":[],\"NextPageLink\":null}"));
+            enqueuePage(other.url("/page2").toString(), "Azure OpenAI GPT5", "GPT 5 Mini outpt Glbl 1M Tokens");
+
+            assertThrows(IOException.class, this::update);
+            assertEquals(0, other.getRequestCount());
+            assertEquals(MAPPING, Files.readString(mapping));
+        }
+    }
+
+    @Test
+    void testFailsOnHttpError() throws IOException {
+        enqueuePage(server.url("/page2").toString(), "Azure OpenAI GPT5", "GPT 5 Mini outpt Glbl 1M Tokens");
+        // a valid page, so only the status code makes the update fail
+        server.enqueue(new MockResponse().setResponseCode(500).setBody("{\"Items\":[],\"NextPageLink\":null}"));
+
+        assertThrows(IOException.class, this::update);
+        assertEquals(MAPPING, Files.readString(mapping));
+    }
+
+    static Stream<Arguments> withoutMatchTestCases() {
+        return Stream.of(
                 // already has an entry
-                "Azure OpenAI GPT5", "GPT 5 outpt Glbl 1M Tokens",
+                Arguments.of("Azure OpenAI GPT5", "GPT 5 outpt Glbl 1M Tokens"),
                 // input tokens are not estimated
-                "Azure OpenAI GPT5", "GPT 5 Mini Inpt Glbl 1M Tokens",
-                // not the name of a model: codex mini predates gpt-5.1-codex-mini
-                "Azure OpenAI Reasoning", "codex mini out glbl Tokens",
+                Arguments.of("Azure OpenAI GPT5", "GPT 5 Mini Inpt Glbl 1M Tokens"),
+                // only exact names match: codex mini is not gpt-5.1-codex-mini
+                Arguments.of("Azure OpenAI Reasoning", "codex mini out glbl Tokens"),
                 // no EcoLogits provider is set for the product, though mistral-large-4 has coefficients
-                "Azure Mistral Models", "Large 4 Outp Glbl Tokens");
+                Arguments.of("Azure Mistral Models", "Large 4 Outp Glbl Tokens"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("withoutMatchTestCases")
+    void testAddsNothingWithoutMatch(String product, String meter) throws IOException {
+        enqueuePage(null, product, meter);
 
         assertEquals(List.of(), update());
         assertEquals(MAPPING, Files.readString(mapping));
+    }
+
+    @Test
+    void testSkipsLabelMappedInOtherCase() throws IOException {
+        Files.writeString(mapping, "label,provider,model_name\nGPT 5 Mini,openai,gpt-5-mini\n");
+        enqueuePage(null, "Azure OpenAI GPT5", "GPT 5 Mini outpt Glbl 1M Tokens");
+
+        assertEquals(List.of(), update());
     }
 
     @Test

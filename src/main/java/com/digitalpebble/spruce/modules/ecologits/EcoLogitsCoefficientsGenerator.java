@@ -101,14 +101,14 @@ public class EcoLogitsCoefficientsGenerator {
     }
 
     private List<String> listProviders() throws IOException {
-        JsonNode node = getJson(baseUrl + "/v1beta/providers").path("providers");
+        JsonNode node = getJson(client, mapper, baseUrl + "/v1beta/providers").path("providers");
         List<String> out = new ArrayList<>();
         for (JsonNode n : node) out.add(n.asText());
         return out;
     }
 
     private List<String> listModels(String provider) throws IOException {
-        JsonNode node = getJson(baseUrl + "/v1beta/models/" + provider).path("models");
+        JsonNode node = getJson(client, mapper, baseUrl + "/v1beta/models/" + provider).path("models");
         List<String> out = new ArrayList<>();
         // Warnings like "model-arch-not-released" just mean lower precision; don't skip.
         for (JsonNode m : node) out.add(m.path("name").asText());
@@ -162,7 +162,12 @@ public class EcoLogitsCoefficientsGenerator {
         return 0.0;
     }
 
-    private JsonNode getJson(String url) throws IOException {
+    /**
+     * Fetches {@code url} and parses the body as JSON. Also used by {@link AzureFoundryMappingGenerator}.
+     *
+     * @throws IOException when the request fails, the response is not a 2xx or the body is not valid JSON
+     */
+    static JsonNode getJson(OkHttpClient client, ObjectMapper mapper, String url) throws IOException {
         Request req = new Request.Builder().url(url).get().build();
         try (Response resp = client.newCall(req).execute()) {
             if (!resp.isSuccessful()) {

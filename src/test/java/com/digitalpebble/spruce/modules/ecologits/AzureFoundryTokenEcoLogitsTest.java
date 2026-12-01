@@ -146,9 +146,9 @@ public class AzureFoundryTokenEcoLogitsTest {
         assertEquals(expectedGap, COVERAGE_GAP.getString(enriched));
     }
 
-    // the test coefficients have no 6.2-astra model
+    // an output meter whose label has no mapping entry gets the coverage gap model=<label>
     @Test
-    void testReportsModelWithoutCoefficientsAsCoverageGap() {
+    void testReportsUnmappedModelAsCoverageGap() {
         Row row = createRow(schema, "Foundry Models", "6.2-astra ShCo Opt Flex Gl 1M Tokens", "1M", 1.0);
         Map<Column, Object> enriched = new HashMap<>();
         module.enrich(row, enriched);

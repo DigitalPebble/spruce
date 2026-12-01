@@ -59,7 +59,16 @@ public class AzureFoundryTokenEcoLogits implements EnrichmentModule {
 
     // Deployment/pricing qualifiers that may precede the direction marker and are not
     // part of the model label (batch pricing, cached tokens, short/long context, ...).
-    private static final Set<String> QUALIFIERS = Set.of("batch", "cchd", "cd", "wr", "pp", "shortco", "longco", "shco", "loco");
+    private static final Set<String> QUALIFIERS = Set.of(
+            "batch",
+            "cchd",
+            "cd",
+            "wr",
+            "pp",
+            "shortco",
+            "longco",
+            "shco",
+            "loco");
 
     // Tokens per unit of Quantity in native cost details, keyed by UnitOfMeasure.
     private static final Map<String, Double> TOKENS_PER_UNIT = Map.of("1M", 1_000_000.0, "1K", 1_000.0);
