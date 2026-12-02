@@ -20,8 +20,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * Two CSV resources back this class:
  * <ul>
  *   <li>{@code ecologits/mapping.csv} — maps a provider-neutral model
- *       label to a canonical {@code (provider, model_name)} pair. Curated by hand;
- *       the generator lists the models it has coefficients for but no mapping.</li>
+ *       label to a canonical {@code (provider, model_name)} pair. Maintainers add
+ *       mappings by hand; the generator lists the models it has coefficients for but no mapping.
+ *       {@link AzureFoundryMappingGenerator} appends mappings for supported Foundry meters.</li>
  *   <li>{@code ecologits/coefficients.csv} — per-{@code (provider, model_name)}
  *       per-1k-output-token coefficients (energy, embodied GWP, embodied ADPe).
  *       Regenerated from the API by

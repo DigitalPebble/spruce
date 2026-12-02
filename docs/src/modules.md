@@ -301,8 +301,15 @@ initially ships with Azure OpenAI mappings.
     mvn compile exec:java -Dexec.mainClass=com.digitalpebble.spruce.modules.ecologits.EcoLogitsCoefficientsGenerator -Dexec.classpathScope=test
     ```
 
-    `mapping.csv` is curated by hand. The generator prints the models that have coefficients
-    but no mapping entry.
+    Maintainers can add mappings to `mapping.csv` by hand. The generator prints the models that
+    have coefficients but no mapping entry. The monthly Azure generator,
+    `AzureFoundryMappingGenerator`, appends new mappings for supported Foundry meters, taking
+    their names from the
+    [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices).
+    It has a list of the supported Azure products. For each one it knows the EcoLogits provider
+    and the prefixes to try in front of the model label, with the spaces of the label replaced by
+    hyphens: under `Azure OpenAI`, `gpt 5 mini` is `gpt-5-mini` and `6-sol` is `gpt-6-sol`.
+    A GitHub Action runs both generators every month and opens a pull request with the changes.
 
 ## Stage 3 — Efficiency and intensity factors
 
