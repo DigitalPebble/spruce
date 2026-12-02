@@ -57,7 +57,7 @@ nav = [
   {"Explanations 📚" = [
     {"Methodology" = "methodology.md"},
     {"Enrichment modules" = "modules.md"},
-    {"Comparison with other tools" = "comparison.md"}
+    {"SPRUCE vs Cloud Carbon Footprint" = "comparison.md"}
   ]},
   {"How-to 💡" = [
      {"Generate usage reports" = "howto/generate_cur.md"},
