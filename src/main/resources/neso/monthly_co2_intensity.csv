@@ -60,6 +60,7 @@ aws,eu-west-2,2026-07,175.66
 aws,eu-west-2,2026-08,190.23
 aws,eu-west-2,2026-09,200.39
 aws,eu-west-2,2026-10,211.17
+aws,eu-west-2,2026-11,284.05
 gcp,europe-west2,2022-01,261.27
 gcp,europe-west2,2022-02,165.40
 gcp,europe-west2,2022-03,239.03
@@ -118,6 +119,7 @@ gcp,europe-west2,2026-07,178.72
 gcp,europe-west2,2026-08,167.68
 gcp,europe-west2,2026-09,165.21
 gcp,europe-west2,2026-10,169.43
+gcp,europe-west2,2026-11,238.86
 azure,ukwest,2022-01,394.54
 azure,ukwest,2022-02,325.73
 azure,ukwest,2022-03,399.89
@@ -175,7 +177,8 @@ azure,ukwest,2026-06,342.87
 azure,ukwest,2026-07,325.53
 azure,ukwest,2026-08,342.77
 azure,ukwest,2026-09,331.81
-azure,ukwest,2026-10,330.40
+azure,ukwest,2026-10,330.37
+azure,ukwest,2026-11,415.87
 azure,uksouth,2022-01,261.27
 azure,uksouth,2022-02,165.40
 azure,uksouth,2022-03,239.03
@@ -234,3 +237,4 @@ azure,uksouth,2026-07,178.72
 azure,uksouth,2026-08,167.68
 azure,uksouth,2026-09,165.21
 azure,uksouth,2026-10,169.43
+azure,uksouth,2026-11,238.86
