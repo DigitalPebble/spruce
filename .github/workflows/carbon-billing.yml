@@ -29,3 +29,7 @@ jobs:
           output_path: carbon-estimate-billing.json
           badge_path: badge-billing.json
           publish_badge: true
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.aspen.outputs.badge-path }}
+          archive: false
