@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-Exclusion of third-party AWS Marketplace charges, shared by the report and
-the dashboard so both see the same rows.
+Row conditions shared by the report and the dashboard so both see the same
+rows and compute the same coverage: the exclusion of third-party AWS
+Marketplace charges, and the definition of a covered line item.
 
 AWS CURs bill third-party AWS Marketplace subscriptions (MongoDB Atlas,
 Elastic Cloud, Grafana Cloud, ...) alongside AWS's own services. Those
@@ -10,6 +11,11 @@ hardware, so SPRUCE has nothing to model them from and AWS's own Carbon
 Footprint Tool does not report on them either. Left in, they only depress
 the coverage percentage with charges no cloud environmental model can
 account for, so they are filtered out before any query runs.
+
+A line item is covered when it has emissions of its own, or when SPRUCE marked
+it as covered indirectly because its impacts are included in those of other
+line items. LLM input tokens are an example: the estimates attached to the
+output tokens account for the whole inference. Their cost counts as covered.
 
 This module is pure Python (no third-party dependencies) so it can be unit
 tested without DuckDB or the Streamlit stack.
@@ -24,6 +30,17 @@ BILLING_ENTITY_COLUMN = "bill_billing_entity"
 # The column holds 'AWS' or 'AWS Marketplace' on AWS CURs and is absent
 # everywhere else, so NULL is kept and inputs without it are unaffected.
 MARKETPLACE_FILTER = f"{BILLING_ENTITY_COLUMN} IS NULL OR {BILLING_ENTITY_COLUMN} = 'AWS'"
+
+# Written by SPRUCE, absent from the output of version 1.6 and earlier. Callers
+# add it as a NULL VARCHAR when the input does not carry it.
+COVERAGE_COLUMN = "coverage"
+
+# Never NULL, so it can be negated. Values of the column other than 'indirect'
+# do not make a line item covered.
+COVERED_FILTER = (
+    "(operational_emissions_co2eq_g IS NOT NULL "
+    f"OR coalesce({COVERAGE_COLUMN}, '') = 'indirect')"
+)
 
 
 def create_cur_views(con, select_sql: str) -> None:

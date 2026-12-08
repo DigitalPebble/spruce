@@ -144,7 +144,7 @@
           "refId": "A",
           "format": 1,
           "connectionArgs": { "catalog": "__default", "database": "__default", "region": "__default", "resultReuseEnabled": true, "resultReuseMaxAgeInMinutes": 60 },
-          "rawSQL": "SELECT round(100.0 * sum(CASE WHEN operational_emissions_co2eq_g IS NOT NULL THEN billedcost ELSE 0 END)\n             / nullif(sum(billedcost), 0), 2) AS pct\nFROM enriched\nWHERE billing_period IN (${billing_period:singlequote})\n  AND (bill_billing_entity IS NULL OR bill_billing_entity = 'AWS')\n  AND chargecategory LIKE '%Usage'"
+          "rawSQL": "SELECT round(100.0 * sum(CASE WHEN operational_emissions_co2eq_g IS NOT NULL OR coverage = 'indirect' THEN billedcost ELSE 0 END)\n             / nullif(sum(billedcost), 0), 2) AS pct\nFROM enriched\nWHERE billing_period IN (${billing_period:singlequote})\n  AND (bill_billing_entity IS NULL OR bill_billing_entity = 'AWS')\n  AND chargecategory LIKE '%Usage'"
         }
       ]
     },

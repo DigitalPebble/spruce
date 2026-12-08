@@ -83,7 +83,7 @@ public class BedrockEcoLogits implements EnrichmentModule {
 
     @Override
     public Column[] columnsAdded() {
-        return new Column[]{ENERGY_USED, EMBODIED_EMISSIONS, COVERAGE_GAP, SCOPE};
+        return new Column[]{ENERGY_USED, EMBODIED_EMISSIONS, COVERAGE_GAP, COVERAGE};
     }
 
     @Override
@@ -102,7 +102,7 @@ public class BedrockEcoLogits implements EnrichmentModule {
             return;
         }
         if ("input".equals(parsed[1])) {
-            enrichedValues.put(SCOPE, SCOPE_EXCLUDED);
+            enrichedValues.put(COVERAGE, COVERAGE_INDIRECT);
             return;
         }
 

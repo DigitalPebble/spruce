@@ -15,12 +15,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import static com.digitalpebble.spruce.SpruceColumn.COVERAGE;
 import static com.digitalpebble.spruce.SpruceColumn.COVERAGE_GAP;
+import static com.digitalpebble.spruce.SpruceColumn.COVERAGE_INDIRECT;
 import static com.digitalpebble.spruce.SpruceColumn.addCoverageGap;
 import static com.digitalpebble.spruce.SpruceColumn.EMBODIED_EMISSIONS;
 import static com.digitalpebble.spruce.SpruceColumn.ENERGY_USED;
-import static com.digitalpebble.spruce.SpruceColumn.SCOPE;
-import static com.digitalpebble.spruce.SpruceColumn.SCOPE_EXCLUDED;
 
 /**
  * Enrichment module estimating energy consumption and embodied emissions
@@ -121,7 +121,7 @@ public class AzureFoundryTokenEcoLogits implements EnrichmentModule {
 
     @Override
     public Column[] columnsAdded() {
-        return new Column[]{ENERGY_USED, EMBODIED_EMISSIONS, COVERAGE_GAP, SCOPE};
+        return new Column[]{ENERGY_USED, EMBODIED_EMISSIONS, COVERAGE_GAP, COVERAGE};
     }
 
     @Override
@@ -136,7 +136,7 @@ public class AzureFoundryTokenEcoLogits implements EnrichmentModule {
             return;
         }
         if ("input".equals(parsed[1])) {
-            enrichedValues.put(SCOPE, SCOPE_EXCLUDED);
+            enrichedValues.put(COVERAGE, COVERAGE_INDIRECT);
             return;
         }
 

@@ -92,6 +92,7 @@ DASHBOARD_COLUMN_DEFAULTS = MappingProxyType(
         "water_consumption_stress_area_l": "DOUBLE",
         "carbon_intensity": "DOUBLE",
         "power_usage_effectiveness": "DOUBLE",
+        filter.COVERAGE_COLUMN: "VARCHAR",
         # AWS-native, used only by the marketplace filter.
         filter.BILLING_ENTITY_COLUMN: "VARCHAR",
     }
@@ -364,7 +365,7 @@ def overview_query(where: str) -> str:
                 sum(BilledCost)
                     FILTER (
                         WHERE ChargeCategory LIKE '%Usage'
-                          AND operational_emissions_co2eq_g IS NOT NULL
+                          AND {filter.COVERED_FILTER}
                     ) AS covered_cost
             FROM cur
         )

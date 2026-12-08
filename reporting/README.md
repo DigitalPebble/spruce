@@ -57,7 +57,7 @@ The generated report includes:
 - Summary by billing period (energy, emissions, water) with everyday equivalences
 - Top emitters by service
 - Top instance types (derived from `SkuMeter`, where populated)
-- Coverage (% of billed costs with emissions data, top uncovered services)
+- Coverage (% of billed costs covered by emissions data, top uncovered services). LLM input tokens, marked `coverage = 'indirect'`, count as covered because the estimates on the output tokens include them
 - Coverage gaps (values such as instance types or AI models that SPRUCE could not process, read from `coverage_gap`, with their line items and cost)
 - Regional analysis
 - Usage by day and hour (with `--heatmap`)
@@ -208,6 +208,7 @@ water_consumption_stress_area_l
 carbon_intensity
 power_usage_effectiveness
 coverage_gap
+coverage
 ```
 
 Any of these columns missing from the input is added as a typed NULL, so the
