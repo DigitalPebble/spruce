@@ -73,10 +73,11 @@ public class BedrockEcoLogitsTest {
     @Test
     void testColumnsAdded() {
         Column[] added = module.columnsAdded();
-        assertEquals(3, added.length);
+        assertEquals(4, added.length);
         assertEquals(ENERGY_USED, added[0]);
         assertEquals(EMBODIED_EMISSIONS, added[1]);
         assertEquals(com.digitalpebble.spruce.SpruceColumn.COVERAGE_GAP, added[2]);
+        assertEquals(com.digitalpebble.spruce.SpruceColumn.SCOPE, added[3]);
     }
 
     @ParameterizedTest
@@ -92,7 +93,7 @@ public class BedrockEcoLogitsTest {
     static Stream<Arguments> nullValueTestCases() {
         return Stream.of(
                 Arguments.of(null, 1.0, "USE1-Claude-input-tokens"),
-                Arguments.of("AmazonBedrock", null, "USE1-Claude-input-tokens"),
+                Arguments.of("AmazonBedrock", null, "USE1-Claude-output-tokens"),
                 Arguments.of("AmazonBedrock", 1.0, null)
         );
     }
@@ -111,10 +112,20 @@ public class BedrockEcoLogitsTest {
         return Stream.of(
                 Arguments.of("AmazonEC2", 1.0, "USE1-Claude-input-tokens"),
                 Arguments.of("AmazonS3", 1.0, "USE1-Claude-input-tokens"),
-                Arguments.of("AmazonBedrock", 1.0, "USE1-UnknownModel-input-tokens"),
-                Arguments.of("AmazonBedrock", 0.0, "USE1-Claude-input-tokens"),
-                Arguments.of("AmazonBedrock", -5.0, "USE1-Claude-input-tokens")
+                Arguments.of("AmazonBedrock", 0.0, "USE1-Claude-output-tokens"),
+                Arguments.of("AmazonBedrock", -5.0, "USE1-Claude-output-tokens")
         );
+    }
+
+    @Test
+    void testUnparsableUsageTypeFlagsGap() {
+        String usageType = "USE1-google.gemma-4-31b-mantle-throughput";
+        Row row = createRow(schema, "AmazonBedrock", 1.0, "1K tokens", usageType);
+        Map<Column, Object> enriched = new HashMap<>();
+        module.enrich(row, enriched);
+
+        assertNull(enriched.get(ENERGY_USED));
+        assertEquals("usage_type=" + usageType, enriched.get(SpruceColumn.COVERAGE_GAP));
     }
 
     @Test
@@ -128,13 +139,13 @@ public class BedrockEcoLogitsTest {
     }
 
     @Test
-    void testSkipsInputTokens() {
-        // EcoLogits attributes ~all generation cost to output tokens; input rows are ignored.
+    void testInputTokensMarkedExcluded() {
         Row row = createRow(schema, "AmazonBedrock", 1.0, "1K tokens", "EUN1-Claude-input-tokens");
         Map<Column, Object> enriched = new HashMap<>();
         module.enrich(row, enriched);
 
-        assertTrue(enriched.isEmpty());
+        assertEquals("excluded", enriched.get(SpruceColumn.SCOPE));
+        assertNull(enriched.get(ENERGY_USED));
     }
 
     @Test
@@ -217,6 +228,8 @@ public class BedrockEcoLogitsTest {
                 Arguments.of("EU-Qwen3-32B-input-tokens-batch", "Qwen3-32B", "input"),
                 Arguments.of("EUW2-Qwen3-VL-235B-A22B-input-tokens", "Qwen3-VL-235B-A22B", "input"),
                 Arguments.of("EUN1-Claude-output-tokens", "Claude", "output"),
+                Arguments.of("USE1-google.gemma-4-31b-mantle-output-tokens-standard", "google.gemma-4-31b", "output"),
+                Arguments.of("USE1-google.gemma-3-27b-it-mantle-input-tokens-standard", "google.gemma-3-27b-it", "input"),
                 Arguments.of(null, null, null),
                 Arguments.of("nodash", null, null),
                 Arguments.of("generic-tokens-usage", null, null)

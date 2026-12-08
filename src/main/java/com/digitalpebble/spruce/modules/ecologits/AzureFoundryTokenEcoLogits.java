@@ -19,6 +19,8 @@ import static com.digitalpebble.spruce.SpruceColumn.COVERAGE_GAP;
 import static com.digitalpebble.spruce.SpruceColumn.addCoverageGap;
 import static com.digitalpebble.spruce.SpruceColumn.EMBODIED_EMISSIONS;
 import static com.digitalpebble.spruce.SpruceColumn.ENERGY_USED;
+import static com.digitalpebble.spruce.SpruceColumn.SCOPE;
+import static com.digitalpebble.spruce.SpruceColumn.SCOPE_EXCLUDED;
 
 /**
  * Enrichment module estimating energy consumption and embodied emissions
@@ -119,7 +121,7 @@ public class AzureFoundryTokenEcoLogits implements EnrichmentModule {
 
     @Override
     public Column[] columnsAdded() {
-        return new Column[]{ENERGY_USED, EMBODIED_EMISSIONS, COVERAGE_GAP};
+        return new Column[]{ENERGY_USED, EMBODIED_EMISSIONS, COVERAGE_GAP, SCOPE};
     }
 
     @Override
@@ -130,7 +132,11 @@ public class AzureFoundryTokenEcoLogits implements EnrichmentModule {
         }
 
         String[] parsed = parseMeterName(this.meterName.getString(row));
-        if (parsed == null || "input".equals(parsed[1])) {
+        if (parsed == null) {
+            return;
+        }
+        if ("input".equals(parsed[1])) {
+            enrichedValues.put(SCOPE, SCOPE_EXCLUDED);
             return;
         }
 

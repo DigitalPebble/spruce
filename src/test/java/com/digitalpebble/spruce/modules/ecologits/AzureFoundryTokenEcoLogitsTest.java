@@ -74,10 +74,11 @@ public class AzureFoundryTokenEcoLogitsTest {
     @Test
     void testColumnsAdded() {
         Column[] added = module.columnsAdded();
-        assertEquals(3, added.length);
+        assertEquals(4, added.length);
         assertEquals(ENERGY_USED, added[0]);
         assertEquals(EMBODIED_EMISSIONS, added[1]);
         assertEquals(com.digitalpebble.spruce.SpruceColumn.COVERAGE_GAP, added[2]);
+        assertEquals(com.digitalpebble.spruce.SpruceColumn.SCOPE, added[3]);
     }
 
     @ParameterizedTest
@@ -167,13 +168,13 @@ public class AzureFoundryTokenEcoLogitsTest {
     }
 
     @Test
-    void testSkipsInputTokens() {
-        // EcoLogits attributes ~all generation cost to output tokens; input rows are ignored.
+    void testInputTokensMarkedExcluded() {
+        // EcoLogits attributes ~all generation cost to output tokens; input rows are excluded.
         Row row = createRow(schema, "Azure OpenAI", "5 mini pp Inp Gl 1M Tokens", "1M", 1.0);
         Map<Column, Object> enriched = new HashMap<>();
         module.enrich(row, enriched);
 
-        assertTrue(enriched.isEmpty());
+        assertEquals(Map.of(com.digitalpebble.spruce.SpruceColumn.SCOPE, "excluded"), enriched);
     }
 
     private AzureFoundryTokenEcoLogits focusModule() {
