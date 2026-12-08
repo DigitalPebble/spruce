@@ -154,7 +154,7 @@ public class BedrockEcoLogitsTest {
         assertEquals(FOCUSColumn.PRICING_UNIT, focusModule.columnsNeeded()[2]);
         assertEquals(FOCUSColumn.SKU_METER, focusModule.columnsNeeded()[3]);
 
-        Row row = createRow(focusSchema, "AmazonBedrock", 1.0, "1K tokens", "EUN1-Claude-output-tokens");
+        Row row = createRow(focusSchema, "AmazonBedrock", 1.0, "1000 Tokens", "EUN1-Claude-output-tokens");
         Map<Column, Object> enriched = new HashMap<>();
         focusModule.enrich(row, enriched);
 

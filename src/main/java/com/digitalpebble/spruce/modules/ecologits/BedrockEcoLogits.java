@@ -149,8 +149,9 @@ public class BedrockEcoLogits implements EnrichmentModule {
     }
 
     /**
-     * Parses the CUR {@code pricing_unit} to determine how many individual tokens
-     * one usage-amount unit represents. (e.g. "1M tokens" → 1_000_000)
+     * Parses the pricing unit to determine how many individual tokens one
+     * usage-amount unit represents: "1K tokens" or "1M tokens" in CUR reports,
+     * "1000 Tokens" in FOCUS ones.
      */
     static double parseTokenMultiplier(String pricingUnit) {
         if (pricingUnit == null || pricingUnit.isBlank()) {
@@ -163,7 +164,7 @@ public class BedrockEcoLogits implements EnrichmentModule {
         if (lower.startsWith("1m")) {
             return 1_000_000.0;
         }
-        if (lower.startsWith("1k")) {
+        if (lower.startsWith("1k") || lower.startsWith("1000 ")) {
             return 1_000.0;
         }
         return 1.0;
