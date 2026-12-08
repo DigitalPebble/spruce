@@ -64,7 +64,7 @@ The report covers the following sections, drawn from the queries documented belo
 | Summary by Billing Period | Energy (kWh), operational CO₂ (kg), embodied CO₂ (kg), water usage (l)                                       |
 | Top Emitters by Service | Top 20 services by operational CO₂                                                                           |
 | Top Instance Types | Top 20 instance families by operational + embodied CO₂ (derived from `SkuMeter`, where populated)            |
-| Coverage | % of billed costs that have emissions data; top 20 uncovered services by cost                                |
+| Coverage | % of billed costs covered by emissions data, including LLM input tokens; top 20 uncovered services by cost |
 | Coverage Gaps | Values SPRUCE could not process in the services it models (instance types, AI models, regions, storage and transfer types), from the `coverage_gap` column, with line items and cost; top 30 by cost |
 | Regional Analysis | CO₂, energy, carbon intensity, water, PUE, and gCO₂/$ per region                                             |
 | Usage by Day and Hour | With `--heatmap`: average energy per hour for each weekday and hour, and office hours compared with weekday nights and weekends |
@@ -184,7 +184,9 @@ select
 from (
   select
     sum(line_item_unblended_cost) as "total costs",
-    sum(line_item_unblended_cost) filter (where operational_emissions_co2eq_g is not null) as covered
+    sum(line_item_unblended_cost) filter (
+      where operational_emissions_co2eq_g is not null or coverage = 'indirect'
+    ) as covered
   from
     enriched_curs
   where
@@ -193,6 +195,12 @@ from (
     and bill_billing_entity = 'AWS'
 );
 ```
+
+Line items with `coverage = 'indirect'` have no emissions of their own because
+their impact is included in that of other line items. This is the case for LLM
+input tokens, as the estimates on the output tokens account for the whole
+inference. SPRUCE 1.6 and earlier do not write the `coverage` column, so leave
+that condition out when querying their output.
 
 The last condition leaves out third-party AWS Marketplace subscriptions, which
 run on the seller's infrastructure and can never have emissions data. Drop it to

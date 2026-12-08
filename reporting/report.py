@@ -51,6 +51,7 @@ REPORT_COLUMN_DEFAULTS = {
     "carbon_intensity": "DOUBLE",
     "power_usage_effectiveness": "DOUBLE",
     "coverage_gap": "VARCHAR",
+    filter.COVERAGE_COLUMN: "VARCHAR",
     # AWS-native, used only by the marketplace filter.
     filter.BILLING_ENTITY_COLUMN: "VARCHAR",
 }
@@ -194,7 +195,7 @@ def q_top_instance_types(con):
 
 def q_coverage(con):
     """Returns (coverage_pct, covered_cost, total_cost)."""
-    sql = """
+    sql = f"""
         SELECT
             round(covered * 100.0 / NULLIF("total_cost", 0), 2) AS pct,
             round(covered, 2)    AS covered_cost,
@@ -203,7 +204,7 @@ def q_coverage(con):
             SELECT
                 sum(BilledCost) AS "total_cost",
                 sum(BilledCost)
-                    FILTER (WHERE operational_emissions_co2eq_g IS NOT NULL) AS covered
+                    FILTER (WHERE {filter.COVERED_FILTER}) AS covered
             FROM cur
             WHERE ChargeCategory LIKE '%Usage'
         )
@@ -213,12 +214,12 @@ def q_coverage(con):
 
 
 def q_uncovered_services(con):
-    sql = """
+    sql = f"""
         SELECT
             ServiceName,
             round(sum(BilledCost), 2) AS cost
         FROM cur
-        WHERE operational_emissions_co2eq_g IS NULL
+        WHERE NOT {filter.COVERED_FILTER}
           AND ChargeCategory LIKE '%Usage'
         GROUP BY 1
         ORDER BY cost DESC
@@ -751,7 +752,7 @@ def main():
 
     # Coverage
     if coverage_pct is not None:
-        coverage_body = f"- **{coverage_pct} %** of unblended costs have emissions data\n\n"
+        coverage_body = f"- **{coverage_pct} %** of unblended costs are covered by emissions data\n\n"
     else:
         coverage_body = "- _Coverage data unavailable_\n\n"
     coverage_body += md_table(uncovered_rows, ["service", "cost_usd"])

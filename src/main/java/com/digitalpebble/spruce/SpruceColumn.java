@@ -26,9 +26,10 @@ public class SpruceColumn extends Column {
     public static SpruceColumn REGION = new SpruceColumn("region", StringType);
     /** Values (instance types, models, regions...) the modules could not process, separated by '; ' **/
     public static SpruceColumn COVERAGE_GAP = new SpruceColumn("coverage_gap", StringType);
-    /** Set to {@link #SCOPE_EXCLUDED} on rows deliberately left out of the estimation (e.g. LLM input tokens) **/
-    public static SpruceColumn SCOPE = new SpruceColumn("scope", StringType);
-    public static final String SCOPE_EXCLUDED = "excluded";
+    /** How a row without estimates of its own is accounted for, e.g. {@link #COVERAGE_INDIRECT}; null otherwise **/
+    public static SpruceColumn COVERAGE = new SpruceColumn("coverage", StringType);
+    /** The impacts of the row are included in those of other rows (e.g. LLM input tokens, via the output tokens) **/
+    public static final String COVERAGE_INDIRECT = "indirect";
     /** Version of SPRUCE which generated the output, set by SparkJob rather than by a module **/
     public static SpruceColumn SPRUCE_VERSION = new SpruceColumn("spruce_version", StringType);
 

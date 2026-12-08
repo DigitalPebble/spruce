@@ -77,7 +77,7 @@ public class BedrockEcoLogitsTest {
         assertEquals(ENERGY_USED, added[0]);
         assertEquals(EMBODIED_EMISSIONS, added[1]);
         assertEquals(com.digitalpebble.spruce.SpruceColumn.COVERAGE_GAP, added[2]);
-        assertEquals(com.digitalpebble.spruce.SpruceColumn.SCOPE, added[3]);
+        assertEquals(com.digitalpebble.spruce.SpruceColumn.COVERAGE, added[3]);
     }
 
     @ParameterizedTest
@@ -144,7 +144,7 @@ public class BedrockEcoLogitsTest {
         Map<Column, Object> enriched = new HashMap<>();
         module.enrich(row, enriched);
 
-        assertEquals("excluded", enriched.get(SpruceColumn.SCOPE));
+        assertEquals("indirect", enriched.get(SpruceColumn.COVERAGE));
         assertNull(enriched.get(ENERGY_USED));
     }
 

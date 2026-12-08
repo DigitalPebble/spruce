@@ -150,6 +150,12 @@ energy use, and leaving them in only depresses the coverage figure. On this
 data the clause moves coverage for a month from 78.4% to 83.1%. The column is
 AWS-native, so remove the clause for an Azure table.
 
+**LLM input tokens count as covered.** They have no emissions of their own, as
+the estimates on the output tokens account for the whole inference, and SPRUCE
+marks them with `coverage = 'indirect'`. The coverage panel needs that column,
+which SPRUCE 1.6 and earlier do not write. Re-run the enrichment and regenerate
+the table with `reporting/athena/generate_ddl.py` if it is missing.
+
 **Filtering is on `billing_period`, not the time picker.** Grafana's time range
 wants a timestamp column and the partition is a `YYYY-MM` string, so the two do
 not connect by themselves. The time picker is hidden on this dashboard to avoid
