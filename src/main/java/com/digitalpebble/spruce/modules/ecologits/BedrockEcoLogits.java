@@ -10,7 +10,10 @@ import com.digitalpebble.spruce.ReportFormat;
 import com.digitalpebble.spruce.RowColumn;
 import org.apache.spark.sql.Row;
 
+import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static com.digitalpebble.spruce.CURColumn.*;
 import static com.digitalpebble.spruce.SpruceColumn.*;
@@ -30,6 +33,13 @@ import static com.digitalpebble.spruce.SpruceColumn.*;
 public class BedrockEcoLogits implements EnrichmentModule {
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(BedrockEcoLogits.class);
+
+    /**
+     * Model key, optional {@code -mantle} marker, direction, then optional tier
+     * qualifiers such as {@code -batch} or {@code -standard}.
+     */
+    private static final Pattern USAGE_TYPE_SUFFIX = Pattern.compile(
+            "^(.+?)(?:-mantle)?-(input|output)-tokens(?:-[a-z]+)*$", Pattern.CASE_INSENSITIVE);
 
     private EcoLogits impacts;
 
@@ -73,7 +83,7 @@ public class BedrockEcoLogits implements EnrichmentModule {
 
     @Override
     public Column[] columnsAdded() {
-        return new Column[]{ENERGY_USED, EMBODIED_EMISSIONS, COVERAGE_GAP};
+        return new Column[]{ENERGY_USED, EMBODIED_EMISSIONS, COVERAGE_GAP, SCOPE};
     }
 
     @Override
@@ -85,7 +95,14 @@ public class BedrockEcoLogits implements EnrichmentModule {
 
         String usageType = this.usageType.getString(row);
         String[] parsed = parseUsageType(usageType);
-        if (parsed == null || "input".equals(parsed[1])) {
+        if (parsed == null) {
+            if (usageType != null) {
+                addCoverageGap(enrichedValues, "usage_type", usageType);
+            }
+            return;
+        }
+        if ("input".equals(parsed[1])) {
+            enrichedValues.put(SCOPE, SCOPE_EXCLUDED);
             return;
         }
 
@@ -121,7 +138,7 @@ public class BedrockEcoLogits implements EnrichmentModule {
 
     /**
      * Parses {@code line_item_usage_type} with format
-     * {@code {REGION_PREFIX}-{ModelKey}-{input|output}-tokens[-batch]}.
+     * {@code {REGION_PREFIX}-{ModelKey}[-mantle]-{input|output}-tokens[-batch|-standard]}.
      *
      * @return [modelKey, "input"|"output"], or {@code null} if the format is unrecognized
      */
@@ -134,16 +151,9 @@ public class BedrockEcoLogits implements EnrichmentModule {
             return null;
         }
         String withoutRegion = usageType.substring(firstDash + 1);
-        String lower = withoutRegion.toLowerCase();
-
-        if (lower.endsWith("-output-tokens-batch")) {
-            return new String[]{withoutRegion.substring(0, withoutRegion.length() - "-output-tokens-batch".length()), "output"};
-        } else if (lower.endsWith("-input-tokens-batch")) {
-            return new String[]{withoutRegion.substring(0, withoutRegion.length() - "-input-tokens-batch".length()), "input"};
-        } else if (lower.endsWith("-output-tokens")) {
-            return new String[]{withoutRegion.substring(0, withoutRegion.length() - "-output-tokens".length()), "output"};
-        } else if (lower.endsWith("-input-tokens")) {
-            return new String[]{withoutRegion.substring(0, withoutRegion.length() - "-input-tokens".length()), "input"};
+        Matcher m = USAGE_TYPE_SUFFIX.matcher(withoutRegion);
+        if (m.matches()) {
+            return new String[]{m.group(1), m.group(2).toLowerCase(Locale.ROOT)};
         }
         return null;
     }
