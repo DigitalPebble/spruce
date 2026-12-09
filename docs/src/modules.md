@@ -48,6 +48,7 @@ flowchart LR
 | [Serverless](#serverless) | AWS | `operational_energy_kwh` | [Tailpipe](https://tailpipe.ai/methodology/serverless-explained/) |
 | [Compute — Boavizta](#compute-boavizta) | AWS, Azure | `operational_energy_kwh`, `embodied_emissions_co2eq_g`, `embodied_adp_sbeq_g` | [BoaviztAPI](https://doc.api.boavizta.org/) |
 | [LLM inference — EcoLogits](#llm-inference-ecologits) | AWS, Azure | `operational_energy_kwh`, `embodied_emissions_co2eq_g` | [EcoLogits](https://ecologits.ai/) |
+| [LLM inference — SOMA](#llm-inference-soma) | AWS (not in the default configurations) | `operational_energy_kwh`, `embodied_emissions_co2eq_g` | [SOMA](https://app.somaai.earth/methodology) |
 | [PWUE](#pwue) | AWS, Azure | `power_usage_effectiveness`, `water_usage_effectiveness` | Provider-published data |
 | [AverageCarbonIntensity](#ember) | AWS, Azure | `carbon_intensity` | [Ember](https://ember-energy.org/) |
 | [MonthlyCarbonIntensity](#neso) | AWS, Azure (regions in Great Britain) | `carbon_intensity` | [Carbon Intensity API](https://carbonintensity.org.uk/) and [Ember](https://ember-energy.org/) |
@@ -310,6 +311,70 @@ initially ships with Azure OpenAI mappings.
     and the prefixes to try in front of the model label, with the spaces of the label replaced by
     hyphens: under `Azure OpenAI`, `gpt 5 mini` is `gpt-5-mini` and `6-sol` is `gpt-6-sol`.
     A GitHub Action runs both generators every month and opens a pull request with the changes.
+
+### LLM inference — SOMA
+
+Estimates the energy consumption and embodied emissions of LLM inference on **AWS Bedrock** with
+the factors of the [SOMA API](https://app.somaai.earth/docs/ai-factors). Unlike
+[EcoLogits](#llm-inference-ecologits), SOMA has factors for input and cached input tokens as well
+as output tokens. The module is not in the default configurations: it needs a SOMA API key (see
+[SOMA's licensing](https://somaai.earth/licensing)) and calls the API while the job runs. To use it, replace `BedrockEcoLogits` with it in the
+configuration.
+
+| | |
+|---|---|
+| **Class** | `com.digitalpebble.spruce.modules.soma.BedrockSOMA` |
+| **Writes** | `operational_energy_kwh`, `embodied_emissions_co2eq_g`, `saef_version`, `coverage_gap` |
+
+The module gets the model and the type of tokens from `line_item_usage_type` (`SkuMeter` in FOCUS
+reports), and the number of tokens from the usage amount and the pricing unit:
+
+| Tokens billed by Bedrock | Example | SOMA factors |
+|---|---|---|
+| Input | `USE1-Qwen3-32B-input-tokens` | `input` |
+| Cache write | `USE1-NovaLite-cache-write-input-token-count` | `input`, as SOMA has no factor for cache writes and the model processes these tokens |
+| Cache read | `USE1-NovaLite-cache-read-input-token-count` | `cached_input` |
+| Output | `USE1-Qwen3-32B-output-tokens` | `output` |
+
+SPRUCE only takes two estimates from SOMA AI Emission Factors (SAEF): the energy used by the
+server (`server_wh`, before the overhead of the data centre) and the embodied emissions of the
+hardware (`embodied`). It does not use the carbon or water estimates of SAEF, nor its emissions
+for construction and training. The operational emissions and water consumption of these rows are
+computed like those of any other row, with the [PUE](#pwue), [carbon intensity](#ember) and
+[water](#water) factors of SPRUCE, so they differ from the carbon and water figures published by
+SOMA. The `saef_version` column holds the version of SAEF used for each row, for instance
+`soma-ai-ef-2026.12-dataset-v3.8.0`, and the module logs it when it gets the factors of a model.
+
+The module reads the API key from the environment variable `SOMA_TOKEN`, or from its configuration:
+
+```json
+{
+  "className": "com.digitalpebble.spruce.modules.soma.BedrockSOMA",
+  "config": {
+    "token": "..."
+  }
+}
+```
+
+When both are set, the environment variable takes precedence. SPRUCE initialises its modules on the
+executors. On a cluster, set the variable there, for instance with
+`--conf spark.executorEnv.SOMA_TOKEN=...`. In local mode, the environment of the shell that runs
+`spark-submit` is enough.
+
+The executors need access to `https://app.somaai.earth`. Only the names of the models are sent.
+Each executor requests the factors of a model once and keeps them in memory. The API allows 120
+requests per minute for a key. When that limit is exceeded, or the API returns a server error
+(5xx), the module waits and tries again, up to 5 times. The job fails if the API cannot be
+reached, rejects the key or returns another error.
+
+SOMA returns the factors of its largest class of models for a name it does not recognise. The
+module does not use them: it leaves the estimates empty and records the model in `coverage_gap`,
+e.g. `model=Claude4.5Sonnet`. It does the same for the models that SOMA has no factors per text
+token for, such as the embedding models. Bedrock usage that is not billed per text token, such as reserved
+capacity or audio tokens, is recorded there as `usage_type=...`. Models billed through AWS
+Marketplace are not covered, as their usage types do not contain the name of the model.
+
+SOMA issues the API keys under a licence, see [somaai.earth/licensing](https://somaai.earth/licensing).
 
 ## Stage 3 — Efficiency and intensity factors
 
