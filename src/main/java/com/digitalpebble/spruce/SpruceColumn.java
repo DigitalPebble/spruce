@@ -30,6 +30,8 @@ public class SpruceColumn extends Column {
     public static SpruceColumn COVERAGE = new SpruceColumn("coverage", StringType);
     /** The impacts of the row are included in those of other rows (e.g. LLM input tokens, via the output tokens) **/
     public static final String COVERAGE_INDIRECT = "indirect";
+    /** Version of the SOMA AI Emission Factors used for LLM inference, e.g. "soma-ai-ef-2026.12-dataset-v3.8.0" **/
+    public static SpruceColumn SAEF_VERSION = new SpruceColumn("saef_version", StringType);
     /** Version of SPRUCE which generated the output, set by SparkJob rather than by a module **/
     public static SpruceColumn SPRUCE_VERSION = new SpruceColumn("spruce_version", StringType);
 

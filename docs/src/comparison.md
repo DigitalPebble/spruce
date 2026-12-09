@@ -32,7 +32,7 @@ description: "SPRUCE is the open source replacement for Cloud Carbon Footprint (
 | **Embodied emissions**  | Compute (Boavizta) and storage (drive LCAs)                                     | Compute only                                              |
 | **Water**               | Cooling, electricity production and water-stressed areas                        | Not reported                                              |
 | **Carbon intensity**    | Ember, with NESO and WattTime options                                           | Annual averages from before 2023 by default               |
-| **LLM inference**       | Bedrock and Azure OpenAI via EcoLogits                                          | Not covered                                               |
+| **LLM inference**       | Bedrock and Azure OpenAI via EcoLogits, with a SOMA option for Bedrock          | Not covered                                               |
 | **Customisation**       | Configurable modules: reorder, replace or add your own                          | Fixed calculation with configuration options              |
 | **Output**              | Enriched Parquet ready for DuckDB, Athena, Grafana etc...                       | Built-in dashboard and recommendations                    |
 | **Maintenance**         | Regular releases                                                                | Unmaintained                                              |
