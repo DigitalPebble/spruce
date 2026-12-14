@@ -185,7 +185,7 @@ public class AzureFoundryTokenEcoLogits implements EnrichmentModule {
      * @return [modelLabel, "input"|"output"], or {@code null} if the meter is not a
      * recognisable token meter
      */
-    static String[] parseMeterName(String meterName) {
+    public static String[] parseMeterName(String meterName) {
         if (meterName == null || meterName.isBlank()) {
             return null;
         }

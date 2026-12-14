@@ -177,7 +177,7 @@ public class BedrockSOMA implements EnrichmentModule {
             return;
         }
 
-        Optional<ModelFactors> modelFactors = FACTORS.computeIfAbsent(usage.model(), this::fetchFactors);
+        Optional<ModelFactors> modelFactors = factorsFor(usage.model());
         if (modelFactors.isEmpty()) {
             addCoverageGap(enrichedValues, "model", usage.model());
             return;
@@ -224,7 +224,11 @@ public class BedrockSOMA implements EnrichmentModule {
         };
     }
 
-    /** Returns the factors of the given model, or empty if SOMA has none for it. */
+    /** Returns the factors of the given model, cached for the JVM, or empty if SOMA has none for it. */
+    Optional<ModelFactors> factorsFor(String model) {
+        return FACTORS.computeIfAbsent(model, this::fetchFactors);
+    }
+
     private Optional<ModelFactors> fetchFactors(String model) {
         JsonNode data = fetch(model);
         // null for the models that SOMA does not support, units instead of the factors per million
