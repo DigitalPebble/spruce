@@ -314,7 +314,8 @@ initially ships with Azure OpenAI mappings.
 
 ### LLM inference — SOMA
 
-Estimates the energy consumption and embodied emissions of LLM inference on **AWS Bedrock** with
+Estimates the energy consumption and embodied emissions of LLM inference on **AWS Bedrock**, and
+on **Azure AI Foundry** with `AzureFoundryTokenSOMA`, with
 the factors of the [SOMA API](https://app.somaai.earth/docs/ai-factors). Unlike
 [EcoLogits](#llm-inference-ecologits), SOMA has factors for input and cached input tokens as well
 as output tokens. The module is not in the default configurations: it needs a SOMA API key (see
@@ -344,6 +345,14 @@ computed like those of any other row, with the [PUE](#pwue), [carbon intensity](
 [water](#water) factors of SPRUCE, so they differ from the carbon and water figures published by
 SOMA. The `saef_version` column holds the version of SAEF used for each row, for instance
 `soma-ai-ef-2026.12-dataset-v3.8.0`, and the module logs it when it gets the factors of a model.
+
+`com.digitalpebble.spruce.modules.soma.AzureFoundryTokenSOMA` does the same for Azure. It reads the
+meters of the `Azure OpenAI` and `Foundry Models` categories like
+[EcoLogits](#llm-inference-ecologits) does, then turns the model label into a SOMA model name by
+replacing spaces with hyphens (`gpt 5 mini` becomes `gpt-5-mini`). Models SOMA does not recognise
+are recorded in `coverage_gap`. Both input and output meters are estimated, with the `input` and
+`output` factors; cached input tokens are not told apart from the other input tokens. Replace
+`AzureFoundryTokenEcoLogits` with it in the configuration, and set the API key as below.
 
 The module reads the API key from the environment variable `SOMA_TOKEN`, or from its configuration:
 
