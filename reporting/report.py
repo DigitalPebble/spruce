@@ -492,11 +492,11 @@ def build_recommendations(coverage_pct, uncovered_rows, regional_rows, billing_r
 # HTML post-processing
 # ---------------------------------------------------------------------------
 
-_LOGO_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../logo.png")
+_LOGO_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "spruce-logo.png")
 
 
 def _inject_logo(html):
-    """Embed logo.png as a base64 data URI after the 'Enriched with SPRUCE' line."""
+    """Embed spruce-logo.png as a base64 data URI after the 'Enriched with SPRUCE' line."""
     import base64, re
     if not os.path.exists(_LOGO_PATH):
         return html

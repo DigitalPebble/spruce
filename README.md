@@ -1,5 +1,5 @@
 <p align="center" width="100%">
-  <img src="logo.png" alt="Spruce" width="512"/>
+  <img src="resources/brand/spruce-icon.svg" alt="Spruce" width="160"/>
 </p>
 
 # SPRUCE
