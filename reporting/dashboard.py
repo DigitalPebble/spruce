@@ -39,8 +39,7 @@ MAX_TOP_N = 50
 MAX_TAG_CHART_ROWS = 40
 MAX_TAG_CHART_HEIGHT = 1600
 REGION_EXPR = "region"
-REPO_ROOT = Path(__file__).resolve().parents[1]
-LOGO_PATH = REPO_ROOT / "logo.png"
+LOGO_PATH = Path(__file__).resolve().parent / "spruce-logo.png"
 STYLES_PATH = Path(__file__).resolve().parent / "styles.css"
 
 BRAND_COLOR = "#BC6554"
