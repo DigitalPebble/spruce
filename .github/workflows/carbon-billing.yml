@@ -12,12 +12,14 @@ on:
     - cron: '0 7 * * 1' # an hour after carbon.yml, both push to the `badges` branch
   workflow_dispatch:
 
-permissions:
-  contents: write # to publish the badge on the `badges` branch
+permissions: {}
 
 jobs:
   estimate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    permissions:
+      actions: read
+      contents: write # to publish the badge on the `badges` branch
     environment: carbon-billing
     steps:
       - name: Aspen - GitHub Actions Carbon Estimator
