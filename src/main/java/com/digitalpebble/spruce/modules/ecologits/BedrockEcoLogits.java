@@ -27,19 +27,25 @@ import static com.digitalpebble.spruce.SpruceColumn.*;
  * up the matching {@link EcoLogits} coefficients (per-1k-output-token), and
  * applies them to the token count derived from {@code usage_amount × pricing_unit}.
  * <p>
- * Coefficients only describe output tokens; input-token rows are ignored
- * (the EcoLogits methodology attributes ~all generation cost to output tokens).
+ * Coefficients only describe output tokens (the EcoLogits methodology attributes ~all generation
+ * cost to them). Input-token rows, cache reads and writes included, get {@code coverage=indirect}
+ * when the model has coefficients.
  */
 public class BedrockEcoLogits implements EnrichmentModule {
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(BedrockEcoLogits.class);
 
+    private static final String INPUT_TOKENS = "input";
+
     /**
-     * Model key, optional {@code -mantle} marker, direction, then optional tier
-     * qualifiers such as {@code -batch} or {@code -standard}.
+     * Model key, optional {@code -mantle} marker, direction or cache read/write, then optional tier
+     * qualifiers such as {@code -batch}, {@code -standard} or {@code -1h-standard}. The direction group
+     * is {@code null} for cache usage.
      */
     private static final Pattern USAGE_TYPE_SUFFIX = Pattern.compile(
-            "^(.+?)(?:-mantle)?-(input|output)-tokens(?:-[a-z]+)*$", Pattern.CASE_INSENSITIVE);
+            "^(.+?)(?:-mantle)?-(?:(input|output)-tokens|cache-(?:read|write)-(?:tokens|input-token-count))"
+                    + "(?:-[a-z0-9]+)*$",
+            Pattern.CASE_INSENSITIVE);
 
     private EcoLogits impacts;
 
@@ -101,16 +107,16 @@ public class BedrockEcoLogits implements EnrichmentModule {
             }
             return;
         }
-        if ("input".equals(parsed[1])) {
-            enrichedValues.put(COVERAGE, COVERAGE_INDIRECT);
-            return;
-        }
 
         String modelKey = parsed[0];
 
         EcoLogits.ModelImpacts modelImpacts = impacts.getImpacts(modelKey);
         if (modelImpacts == null) {
             addCoverageGap(enrichedValues, "model", modelKey);
+            return;
+        }
+        if (INPUT_TOKENS.equals(parsed[1])) {
+            enrichedValues.put(COVERAGE, COVERAGE_INDIRECT);
             return;
         }
 
@@ -138,7 +144,9 @@ public class BedrockEcoLogits implements EnrichmentModule {
 
     /**
      * Parses {@code line_item_usage_type} with format
-     * {@code {REGION_PREFIX}-{ModelKey}[-mantle]-{input|output}-tokens[-batch|-standard]}.
+     * {@code {REGION_PREFIX}-{ModelKey}[-mantle]-{input|output}-tokens[-batch|-standard]}, or
+     * {@code {REGION_PREFIX}-{ModelKey}[-mantle]-cache-{read|write}-{tokens|input-token-count}[-qualifiers]}
+     * for cache usage, which counts as input tokens.
      *
      * @return [modelKey, "input"|"output"], or {@code null} if the format is unrecognized
      */
@@ -153,7 +161,8 @@ public class BedrockEcoLogits implements EnrichmentModule {
         String withoutRegion = usageType.substring(firstDash + 1);
         Matcher m = USAGE_TYPE_SUFFIX.matcher(withoutRegion);
         if (m.matches()) {
-            return new String[]{m.group(1), m.group(2).toLowerCase(Locale.ROOT)};
+            String tokenType = m.group(2) == null ? INPUT_TOKENS : m.group(2).toLowerCase(Locale.ROOT);
+            return new String[]{m.group(1), tokenType};
         }
         return null;
     }

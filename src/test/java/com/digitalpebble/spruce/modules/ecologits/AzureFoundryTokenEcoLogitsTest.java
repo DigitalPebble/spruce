@@ -12,6 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -147,15 +148,15 @@ public class AzureFoundryTokenEcoLogitsTest {
         assertEquals(expectedGap, COVERAGE_GAP.getString(enriched));
     }
 
-    // an output meter whose label has no mapping entry gets the coverage gap model=<label>
-    @Test
-    void testReportsUnmappedModelAsCoverageGap() {
-        Row row = createRow(schema, "Foundry Models", "6.2-astra ShCo Opt Flex Gl 1M Tokens", "1M", 1.0);
+    // a meter whose label has no mapping entry gets the coverage gap model=<label>, input or output
+    @ParameterizedTest
+    @ValueSource(strings = {"6.2-astra ShCo Opt Flex Gl 1M Tokens", "6.2-astra ShCo Inp Flex Gl 1M Tokens"})
+    void testReportsUnmappedModelAsCoverageGap(String meterName) {
+        Row row = createRow(schema, "Foundry Models", meterName, "1M", 1.0);
         Map<Column, Object> enriched = new HashMap<>();
         module.enrich(row, enriched);
 
-        assertNull(enriched.get(ENERGY_USED));
-        assertEquals("model=6.2-astra", COVERAGE_GAP.getString(enriched));
+        assertEquals(Map.of(COVERAGE_GAP, "model=6.2-astra"), enriched);
     }
 
     @Test
@@ -221,6 +222,7 @@ public class AzureFoundryTokenEcoLogitsTest {
                 Arguments.of("5.4 opt Dz 1M Tokens", "5.4", "output"),
                 Arguments.of("o1 1217 Outp Data Zone Tokens", "o1 1217", "output"),
                 Arguments.of("gpt rt aud 0828 cchd Inp glbl Tokens", "gpt rt aud 0828", "input"),
+                Arguments.of("gpt 4.1 mini cached Inp glbl Tokens", "gpt 4.1 mini", "input"),
                 Arguments.of("5.4 pro Batch inp Dz 1M Tokens", "5.4 pro", "input"),
                 Arguments.of("6.2-astra LoCo Opt Std Gl 1M Tokens", "6.2-astra", "output"),
                 Arguments.of("6.2-sol ShCo Opt Flex Gl 1M Tokens", "6.2-sol", "output"),

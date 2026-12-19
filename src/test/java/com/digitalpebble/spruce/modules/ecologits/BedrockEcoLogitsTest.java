@@ -10,7 +10,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -148,6 +150,37 @@ public class BedrockEcoLogitsTest {
         assertNull(enriched.get(ENERGY_USED));
     }
 
+    /** Cache reads and writes are input tokens: covered indirectly, with no gap and no estimate. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "USE1-Claude-cache-read-input-token-count",
+            "USE1-Claude-mantle-cache-write-tokens-1h-standard"})
+    void testCacheTokensMarkedIndirect(String usageType) {
+        Row row = createRow(schema, "AmazonBedrock", 1.0, "1K tokens", usageType);
+        Map<Column, Object> enriched = new HashMap<>();
+        module.enrich(row, enriched);
+
+        assertEquals("indirect", enriched.get(SpruceColumn.COVERAGE));
+        assertNull(enriched.get(SpruceColumn.COVERAGE_GAP));
+        assertNull(enriched.get(ENERGY_USED));
+        assertNull(enriched.get(EMBODIED_EMISSIONS));
+    }
+
+    /** The output rows of an unmapped model have no estimate, so its input rows are not covered either. */
+    @ParameterizedTest
+    @CsvSource({
+            "USE1-Nova2.0Lite-input-tokens, Nova2.0Lite",
+            "USE1-Nova2.0Lite-cache-write-input-token-count, Nova2.0Lite",
+            "USE1-xai.grok-4.7-mantle-cache-read-tokens-standard, xai.grok-4.7",
+            "USE1-amazon.ergo-1.0-mantle-cache-write-tokens-30m-global-standard, amazon.ergo-1.0"})
+    void testInputTokensOfUnmappedModelFlagGap(String usageType, String modelKey) {
+        Row row = createRow(schema, "AmazonBedrock", 1.0, "1K tokens", usageType);
+        Map<Column, Object> enriched = new HashMap<>();
+        module.enrich(row, enriched);
+
+        assertEquals(Map.of(SpruceColumn.COVERAGE_GAP, "model=" + modelKey), enriched);
+    }
+
     @Test
     void testFOCUSBindingEnrichesOutputTokens() {
         // FOCUS reports carry the same values as the CUR under x_ServiceCode / ConsumedQuantity /
@@ -230,6 +263,9 @@ public class BedrockEcoLogitsTest {
                 Arguments.of("EUN1-Claude-output-tokens", "Claude", "output"),
                 Arguments.of("USE1-google.gemma-4-31b-mantle-output-tokens-standard", "google.gemma-4-31b", "output"),
                 Arguments.of("USE1-google.gemma-3-27b-it-mantle-input-tokens-standard", "google.gemma-3-27b-it", "input"),
+                Arguments.of("USE1-xai.grok-4.7-mantle-cache-read-tokens-standard", "xai.grok-4.7", "input"),
+                Arguments.of("USE1-Nova2.0Lite-cache-read-input-token-count-flex-cross-region-global",
+                        "Nova2.0Lite", "input"),
                 Arguments.of(null, null, null),
                 Arguments.of("nodash", null, null),
                 Arguments.of("generic-tokens-usage", null, null)
