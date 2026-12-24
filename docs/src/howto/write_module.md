@@ -19,6 +19,7 @@ package com.example.spruce.modules;
 
 import com.digitalpebble.spruce.Column;
 import com.digitalpebble.spruce.EnrichmentModule;
+import com.digitalpebble.spruce.Utils;
 import org.apache.spark.sql.Row;
 
 import java.util.Map;
@@ -33,10 +34,7 @@ public class MyServiceEnergy implements EnrichmentModule {
 
     @Override
     public void init(Map<String, Object> params) {
-        Double value = (Double) params.get("coefficient");
-        if (value != null) {
-            coefficient = value;
-        }
+        coefficient = Utils.doubleParam(params, "coefficient", coefficient);
     }
 
     @Override
@@ -73,6 +71,9 @@ at startup — it will fail fast if a required column is missing from the CUR re
 Called once per partition before any rows are processed. Use it to load configuration
 values passed via the JSON config, or to read resource files. The `params` map is
 an empty map (never `null`) when no `config` block is present in the JSON.
+
+Read numbers with `Utils.doubleParam()`, which returns the default when the value is missing.
+Do not cast them to `Double`: the JSON parser reads `1` as an `Integer`, so the cast would fail.
 
 If your module's behaviour depends on the active cloud provider (for instance, if it
 performs region-keyed lookups against a CSV that holds entries for several CSPs),

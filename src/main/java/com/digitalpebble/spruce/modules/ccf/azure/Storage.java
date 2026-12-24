@@ -103,14 +103,9 @@ public class Storage implements EnrichmentModule {
     @Override
     @SuppressWarnings("unchecked")
     public void init(Map<String, Object> params) {
-        Double coef = (Double) params.get("hdd_coefficient_tb_h");
-        if (coef != null) {
-            hdd_gb_coefficient = coef / 1024d;
-        }
-        coef = (Double) params.get("ssd_coefficient_tb_h");
-        if (coef != null) {
-            ssd_gb_coefficient = coef / 1024d;
-        }
+        // configured per TB, used per GB
+        hdd_gb_coefficient = Utils.doubleParam(params, "hdd_coefficient_tb_h", hdd_gb_coefficient * 1024d) / 1024d;
+        ssd_gb_coefficient = Utils.doubleParam(params, "ssd_coefficient_tb_h", ssd_gb_coefficient * 1024d) / 1024d;
 
         hdd_embodied_kg_per_drive = Utils.doubleParam(params, "hdd_embodied_kg_per_drive", hdd_embodied_kg_per_drive);
         hdd_capacity_gb = Utils.doubleParam(params, "hdd_capacity_gb", hdd_capacity_gb);
