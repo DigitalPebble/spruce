@@ -123,9 +123,10 @@ public abstract class AbstractBoaviztaModule implements EnrichmentModule {
 
     /**
      * Returns the normalised instance type to look up, or {@code null} if the row is not relevant
-     * to this module (e.g. wrong service, unrelated operation).
+     * to this module (e.g. wrong service, unrelated operation). A row which is relevant but can't be
+     * processed also gives {@code null}, after recording a coverage gap in {@code enrichedValues}.
      */
-    protected abstract String extractInstanceType(Row row);
+    protected abstract String extractInstanceType(Row row, Map<Column, Object> enrichedValues);
 
     /**
      * Returns the per-instance impacts for {@code instanceType}, or {@code null} if the type is
@@ -140,7 +141,7 @@ public abstract class AbstractBoaviztaModule implements EnrichmentModule {
 
     @Override
     public final void enrich(Row row, Map<Column, Object> enrichedValues) {
-        String instanceType = extractInstanceType(row);
+        String instanceType = extractInstanceType(row, enrichedValues);
         if (instanceType == null) {
             return;
         }

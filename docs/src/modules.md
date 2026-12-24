@@ -209,6 +209,11 @@ appears as a single unit of `USE1-RabbitMQ-3-InstanceUsage:mq.m5.large`. The nod
 back from the usage type and applied to both the energy and the embodied impacts; usage types
 carrying no such marker are treated as a single instance, and `Multi-AZ` as two.
 
+On Azure, the instance type is read from the meter name of the `Virtual Machines` category. Spot and
+Low Priority VMs get the same estimates as the regular VMs of that type. The exports leave out the
+unit of measure of Spot VMs, so their quantities are read as hours. Other units than `1 Hour` are
+recorded in `coverage_gap` as `vm_unit`.
+
 Each provider has two variants:
 
 * **BoaviztAPI** queries a running instance of the API (`docker run -p 5000:5000 ghcr.io/boavizta/boaviztapi:latest`). The address can be set with the `address` configuration key (default `http://localhost:5000`).
@@ -241,7 +246,7 @@ and of the data centre itself (building, cooling, power distribution) are not in
 | | |
 |---|---|
 | **Classes** | `com.digitalpebble.spruce.modules.boavizta.aws.BoaviztAPI`<br>`com.digitalpebble.spruce.modules.boavizta.aws.BoaviztAPIstatic`<br>`com.digitalpebble.spruce.modules.boavizta.azure.BoaviztAPI`<br>`com.digitalpebble.spruce.modules.boavizta.azure.BoaviztAPIstatic` |
-| **Writes** | `operational_energy_kwh`, `embodied_emissions_co2eq_g`, `embodied_adp_sbeq_g` |
+| **Writes** | `operational_energy_kwh`, `embodied_emissions_co2eq_g`, `embodied_adp_sbeq_g`, `coverage_gap` |
 
 ??? info "What is Abiotic Depletion Potential (ADP)?"
     From the [BoaviztAPI documentation](https://doc.api.boavizta.org/Explanations/impacts/):
