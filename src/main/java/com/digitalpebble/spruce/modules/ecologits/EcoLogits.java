@@ -31,7 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Coefficients only describe output tokens because the underlying EcoLogits
  * methodology attributes the energy of an LLM request to the autoregressive
  * generation phase. How input-token usage is handled is left to the calling
- * enrichment module (e.g. {@link BedrockEcoLogits} ignores it).
+ * enrichment module (e.g. {@link BedrockEcoLogits} marks it as covered indirectly).
  */
 public class EcoLogits implements Serializable {
 

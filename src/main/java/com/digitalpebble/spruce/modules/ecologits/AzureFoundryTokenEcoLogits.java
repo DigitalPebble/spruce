@@ -38,8 +38,8 @@ import static com.digitalpebble.spruce.SpruceColumn.ENERGY_USED;
  * been checked against a real FOCUS export
  * (<a href="https://github.com/DigitalPebble/spruce/issues/333">#333</a>).
  * <p>
- * Coefficients only describe output tokens; input-token rows are ignored
- * (the EcoLogits methodology attributes ~all generation cost to output tokens).
+ * Coefficients only describe output tokens (the EcoLogits methodology attributes ~all generation
+ * cost to them). Input-token rows get {@code coverage=indirect} when the model has coefficients.
  * Provisioned throughput (PTU), hourly hosting and fine-tuning meters are not
  * token-based and are therefore not covered. Other Foundry model families
  * (Mistral, Cohere, Llama, ...) bill through the same kind of token meters and
@@ -63,6 +63,7 @@ public class AzureFoundryTokenEcoLogits implements EnrichmentModule {
     // part of the model label (batch pricing, cached tokens, short/long context, ...).
     private static final Set<String> QUALIFIERS = Set.of(
             "batch",
+            "cached",
             "cchd",
             "cd",
             "wr",
@@ -135,14 +136,14 @@ public class AzureFoundryTokenEcoLogits implements EnrichmentModule {
         if (parsed == null) {
             return;
         }
-        if ("input".equals(parsed[1])) {
-            enrichedValues.put(COVERAGE, COVERAGE_INDIRECT);
-            return;
-        }
 
         EcoLogits.ModelImpacts modelImpacts = impacts.getImpacts(parsed[0]);
         if (modelImpacts == null) {
             addCoverageGap(enrichedValues, "model", parsed[0]);
+            return;
+        }
+        if ("input".equals(parsed[1])) {
+            enrichedValues.put(COVERAGE, COVERAGE_INDIRECT);
             return;
         }
 

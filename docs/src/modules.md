@@ -268,7 +268,9 @@ per-model coefficients.
 token type, then normalises the token count from `pricing_unit` (handling real-world values
 such as `1K tokens` or `1M tokens`). Only output-token rows are scored — the EcoLogits
 methodology attributes ~all generation cost to the autoregressive output phase, so
-input-token rows are skipped.
+input-token rows get no estimate of their own. They are marked `coverage=indirect` when the model has
+coefficients; otherwise the model goes in `coverage_gap`, as for output tokens. Cache reads and writes
+(e.g. `USE1-NovaLite-cache-read-input-token-count`) count as input tokens.
 
 **AzureFoundryTokenEcoLogits** does the same for token meters billed under the `Azure OpenAI` (or
 newer `Foundry Models`) category: the model label and token direction are extracted from
