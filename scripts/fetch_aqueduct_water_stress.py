@@ -5,7 +5,8 @@ them to cloud regions defined in cloud_regions.json.
 
 Resolution order per cloud region (indicator: bws, weight: Tot):
   1. province_baseline — matched via Nominatim reverse geocode (state/province name)
-  2. country_baseline  — matched by country name
+  2. country_baseline  — matched by country name, when the province is not found
+                         or has no data
 
 Output columns: provider,region,water_stress_cat
   cat: 0=Low, 1=Low-Medium, 2=Medium-High, 3=High, 4=Extremely High, -9999=NoData
@@ -219,7 +220,7 @@ def lookup_water_stress(
 ) -> int | None:
     """
     Returns water stress cat (int) or None if not found.
-    Tries province first, then country.
+    Tries province first, then country if the province is not found or has no data.
     """
     norm_country = normalize(country)
 
@@ -235,9 +236,9 @@ def lookup_water_stress(
 
     for name in names or []:
         pkey = (norm_country, normalize(_strip_admin_suffix(name)))
-        if pkey in province_cat:
-            cat = province_cat[pkey]
-            return cat if cat != -9999 else None
+        # a province without data (e.g. the Capital of Bahrain) falls back to the country
+        if province_cat.get(pkey, -9999) != -9999:
+            return province_cat[pkey]
 
     # --- Country fallback ---
     if norm_country in country_cat:
