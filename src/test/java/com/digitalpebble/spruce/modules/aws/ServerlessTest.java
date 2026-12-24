@@ -113,6 +113,25 @@ class ServerlessTest {
         assertFalse(enriched.containsKey(ENERGY_USED));
     }
 
+    /** JSON configs routinely carry whole numbers as integers rather than doubles. */
+    @Test
+    void configAcceptsIntegerLiterals() {
+        Serverless configured = new Serverless();
+        configured.init(Map.of("memory_coefficient_kwh", 0, "x86_cpu_coefficient_kwh", 1, "arm_cpu_coefficient_kwh", 2));
+        assertEquals(0d, configured.memory_coefficient_kwh);
+        assertEquals(1d, configured.x86_cpu_coefficient_kwh);
+        assertEquals(2d, configured.arm_cpu_coefficient_kwh);
+    }
+
+    @Test
+    void missingConfigKeepsDefaults() {
+        Serverless configured = new Serverless();
+        configured.init(Map.of("x86_cpu_coefficient_kwh", 0.5));
+        assertEquals(serverless.memory_coefficient_kwh, configured.memory_coefficient_kwh);
+        assertEquals(0.5, configured.x86_cpu_coefficient_kwh);
+        assertEquals(serverless.arm_cpu_coefficient_kwh, configured.arm_cpu_coefficient_kwh);
+    }
+
     private Row generateRow(String LINE_ITEM_OPERATION, Object USAGE_AMOUNT, String LINE_ITEM_USAGE_TYPE){
         Object[] values = new Object[] {LINE_ITEM_OPERATION, USAGE_AMOUNT, LINE_ITEM_USAGE_TYPE, null};
         return new GenericRowWithSchema(values, schema);

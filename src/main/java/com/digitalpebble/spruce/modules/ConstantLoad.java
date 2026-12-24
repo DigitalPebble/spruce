@@ -5,6 +5,7 @@ package com.digitalpebble.spruce.modules;
 import static com.digitalpebble.spruce.SpruceColumn.CPU_LOAD;
 import com.digitalpebble.spruce.Column;
 import com.digitalpebble.spruce.EnrichmentModule;
+import com.digitalpebble.spruce.Utils;
 import org.apache.spark.sql.Row;
 
 import java.util.Map;
@@ -16,10 +17,7 @@ public class ConstantLoad implements EnrichmentModule {
 
     @Override
     public void init(Map<String, Object> params) {
-        Double value = (Double) params.get("load_value");
-        if (value != null) {
-            load_value = value;
-        }
+        load_value = Utils.doubleParam(params, "load_value", load_value);
     }
 
     @Override

@@ -109,6 +109,23 @@ class StorageTest {
         assertEquals(55d / 43_800d, storage.ssd_embodied_g_per_gb_hour, 1e-12);
     }
 
+    /** JSON configs routinely carry whole numbers as integers rather than doubles. */
+    @Test
+    void energyConfigAcceptsIntegerLiterals() {
+        Storage configured = new Storage();
+        configured.init(Map.of("hdd_coefficient_tb_h", 1, "ssd_coefficient_tb_h", 2));
+        assertEquals(1d / 1024d, configured.hdd_gb_coefficient);
+        assertEquals(2d / 1024d, configured.ssd_gb_coefficient);
+    }
+
+    @Test
+    void missingEnergyConfigKeepsDefaults() {
+        Storage configured = new Storage();
+        configured.init(Map.of("ssd_coefficient_tb_h", 1.5));
+        assertEquals(0.65 / 1024d, configured.hdd_gb_coefficient);
+        assertEquals(1.5 / 1024d, configured.ssd_gb_coefficient);
+    }
+
     /** The drive size and life are assumptions, so they have to be overridable. */
     @Test
     void embodiedCoefficientsHonourConfig() {
