@@ -12,6 +12,8 @@ import com.digitalpebble.spruce.Utils;
 import com.digitalpebble.spruce.modules.boavizta.AbstractBoaviztaModule;
 import org.apache.spark.sql.Row;
 
+import java.util.Map;
+
 import static com.digitalpebble.spruce.CURColumn.LINE_ITEM_OPERATION;
 import static com.digitalpebble.spruce.CURColumn.LINE_ITEM_PRODUCT_CODE;
 import static com.digitalpebble.spruce.CURColumn.LINE_ITEM_USAGE_TYPE;
@@ -124,7 +126,7 @@ abstract class AbstractBoaviztaAws extends AbstractBoaviztaModule {
     }
 
     @Override
-    protected final String extractInstanceType(Row row) {
+    protected final String extractInstanceType(Row row, Map<Column, Object> enrichedValues) {
         String instanceType = focus
                 ? Utils.instanceTypeFromUsageType(FOCUSColumn.SKU_METER.getString(row))
                 : PRODUCT_INSTANCE_TYPE.getString(row);
