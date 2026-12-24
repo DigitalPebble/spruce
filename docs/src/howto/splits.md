@@ -41,6 +41,9 @@ A similar problem happens with the environmental impacts estimated by SPRUCE. Th
 * gets the sum of the split usage ratios
 * allocates the impacts on the splits based on their usage ratios
 
+The `split_` columns are left null when the share of a split is unknown: the resource has no value for that impact, the
+split has no usage ratio, or none of the splits of the resource has a usage ratio above 0.
+
 Please note that the impact columns for the splits have a prefix `split_`, e.g `split_operational_energy_kwh` so that they are not counted twice: once with the resources and then again with the splits.
 See example query below.
 
