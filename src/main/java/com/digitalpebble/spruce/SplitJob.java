@@ -10,6 +10,7 @@ import org.apache.spark.sql.catalyst.encoders.RowEncoder;
 import scala.Option;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -166,40 +167,42 @@ public class SplitJob {
 
             LOG.info("Group key resource {} date {} - {} rows found", key.getResourceId(), key.getDate(), rows.size());
 
-            // check that aggregated impacts have been found
-            boolean noImpactsForParentsInGroup = agg.values().stream().mapToDouble(Double::doubleValue).sum() <= 0;
-            if (noImpactsForParentsInGroup) {
-                LOG.error("No aggregated impacts found for group {}-{}", key.getResourceId(), key.getDate());
-            }
-
             final double sumUsageRatio = agg.get(KEY_SUM_USAGE_RATIO);
+            final boolean hasImpacts = Arrays.stream(impactNames).anyMatch(agg::containsKey);
+            final boolean canApportion = hasImpacts && sumUsageRatio > 0;
+
+            // only matters if there are splits to give the impacts to
+            if (!canApportion && !rows.stream().allMatch(SplitJob::isParent)) {
+                LOG.warn("Splits left without impacts for group {}-{}: {}", key.getResourceId(), key.getDate(),
+                        hasImpacts ? "no positive usage ratio" : "no impacts found for the resource");
+            }
 
             List<Row> output = new ArrayList<>();
             for (Row row : rows) {
-                // no parents impacts? - just write it all out
-                if (noImpactsForParentsInGroup) {
+                // only the children are enriched, the parents can go straight out
+                if (!canApportion || isParent(row)) {
                     output.add(row);
                     continue;
                 }
 
-                // Only enrich children
-                if (isParent(row)) {
-                    // parents can go straight out
+                // the share of a split without a usage ratio is unknown: leave its impacts null
+                final Double ratioUsage = doubleFromColumn(row, SPLIT_USAGE_RATIO);
+                if (ratioUsage == null) {
                     output.add(row);
                     continue;
                 }
 
                 // apportion the impacts based on usage ratio
-                double ratioUsage = doubleFromColumn(row, SPLIT_USAGE_RATIO);
-                double ratioForRow = ratioUsage / sumUsageRatio;
+                final double ratioForRow = ratioUsage / sumUsageRatio;
 
                 final Map<String, Object> impactsForRow = new HashMap<>();
 
                 for (String impactName : impactNames) {
-                    double val = agg.get(impactName);
-                    double localValue = val * ratioForRow;
+                    final Double val = agg.get(impactName);
+                    // no value for this impact in the group: leave it null instead of 0
+                    if (val == null) continue;
                     // add with the prefix
-                    impactsForRow.put(split_impact_prefix + impactName, localValue);
+                    impactsForRow.put(split_impact_prefix + impactName, val * ratioForRow);
                 }
 
                 output.add(Utils.withUpdatedValues(row, impactsForRow));
@@ -211,12 +214,12 @@ public class SplitJob {
 }
 
 class ImpactAndUsageRatioAggregator {
+    /**
+     * Sums the impacts and usage ratios of the rows. An impact without a value in any of the rows
+     * is absent from the result, so that it can be told apart from an impact of 0.
+     **/
     public static Map<String, Double> aggregate(List<Row> rows, String[] impactColumns) {
         Map<String, Double> agg = new HashMap<>();
-
-        for (String column : impactColumns) {
-            agg.put(column, 0.0);
-        }
 
         agg.put(KEY_SUM_USAGE_RATIO, 0.0);
 
@@ -225,7 +228,7 @@ class ImpactAndUsageRatioAggregator {
             for (String column : impactColumns) {
                 final Double v = SplitJob.doubleFromColumn(r, column);
                 if (v == null) continue;
-                agg.compute(column, (label, value) -> value + v.doubleValue());
+                agg.merge(column, v, Double::sum);
             }
             // aggregate the usage ratios if any
             Double ratioUsage = SplitJob.doubleFromColumn(r, SplitJob.SPLIT_USAGE_RATIO);
