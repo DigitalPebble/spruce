@@ -298,7 +298,8 @@ Resolution per cloud region (first match wins):
    `Comunidad de Madrid`). Common administrative suffixes ("Prefecture",
    "Province", "County", etc.) are stripped before matching against
    `province_baseline`.
-2. **Country** — matched by country name against `country_baseline`.
+2. **Country** — matched by country name against `country_baseline`, when the
+   province is not found or has no data (e.g. the Capital of Bahrain).
 
 Geocoded results are cached in `scripts/.geocode_cache` as
 `lat`, `lon`, English name, `|`-separated other names. Entries without the
