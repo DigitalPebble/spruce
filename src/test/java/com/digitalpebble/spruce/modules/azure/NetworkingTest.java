@@ -12,10 +12,13 @@ import org.apache.spark.sql.catalyst.expressions.GenericRowWithSchema;
 import org.apache.spark.sql.types.StructType;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 
 import java.util.HashMap;
 import java.util.Map;
 
+import static com.digitalpebble.spruce.SpruceColumn.COVERAGE_GAP;
 import static com.digitalpebble.spruce.SpruceColumn.ENERGY_USED;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -61,6 +64,18 @@ class NetworkingTest {
         assertFalse(enriched.containsKey(ENERGY_USED));
     }
 
+    /** Meters such as "Standard Data Transfer Out" have no subcategory: the gap holds their name. */
+    @ParameterizedTest
+    @NullAndEmptySource
+    void missingSubCategoryRecordsMeterName(String subCategory) {
+        Object[] values = new Object[] {"Bandwidth", subCategory, 10d, "Standard Data Transfer Out"};
+        Row row = new GenericRowWithSchema(values, schema);
+        Map<Column, Object> enriched = new HashMap<>();
+        networking.enrich(row, enriched);
+        assertFalse(enriched.containsKey(ENERGY_USED));
+        assertEquals("transfer_type=Standard Data Transfer Out", enriched.get(COVERAGE_GAP));
+    }
+
     @Test
     void initWithCustomCoefficients() {
         Networking custom = new Networking();
@@ -100,7 +115,8 @@ class NetworkingTest {
             assertArrayEquals(new Column[]{
                     AzureFOCUSColumn.X_SKU_METER_CATEGORY,
                     AzureFOCUSColumn.X_SKU_METER_SUBCATEGORY,
-                    FOCUSColumn.CONSUMED_QUANTITY
+                    FOCUSColumn.CONSUMED_QUANTITY,
+                    AzureFOCUSColumn.X_SKU_METER_NAME
             }, focusNetworking.columnsNeeded());
         }
 
@@ -117,8 +133,15 @@ class NetworkingTest {
             assertFalse(enriched.containsKey(ENERGY_USED));
         }
 
+        @Test
+        void missingSubCategoryRecordsMeterName() {
+            Map<Column, Object> enriched = enrich("Bandwidth", null, 10d);
+            assertFalse(enriched.containsKey(ENERGY_USED));
+            assertEquals("transfer_type=Standard Data Transfer Out", enriched.get(COVERAGE_GAP));
+        }
+
         private Map<Column, Object> enrich(String meterCategory, String meterSubCategory, Double quantity) {
-            Object[] values = new Object[]{meterCategory, meterSubCategory, quantity, null};
+            Object[] values = new Object[]{meterCategory, meterSubCategory, quantity, "Standard Data Transfer Out"};
             Row row = new GenericRowWithSchema(values, focusSchema);
             Map<Column, Object> enriched = new HashMap<>();
             focusNetworking.enrich(row, enriched);
