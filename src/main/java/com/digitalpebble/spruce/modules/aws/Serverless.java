@@ -8,6 +8,7 @@ import com.digitalpebble.spruce.EnrichmentModule;
 import com.digitalpebble.spruce.FOCUSColumn;
 import com.digitalpebble.spruce.ReportFormat;
 import com.digitalpebble.spruce.RowColumn;
+import com.digitalpebble.spruce.Utils;
 import org.apache.spark.sql.Row;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -64,18 +65,9 @@ public class Serverless implements EnrichmentModule {
 
     @Override
     public void init(Map<String, Object> params) {
-        Double coef = (Double) params.get("memory_coefficient_kwh");
-        if (coef != null) {
-            memory_coefficient_kwh = coef;
-        }
-        coef = (Double) params.get("x86_cpu_coefficient_kwh");
-        if (coef != null) {
-            x86_cpu_coefficient_kwh = coef;
-        }
-        coef = (Double) params.get("arm_cpu_coefficient_kwh");
-        if (coef != null) {
-            arm_cpu_coefficient_kwh = coef;
-        }
+        memory_coefficient_kwh = Utils.doubleParam(params, "memory_coefficient_kwh", memory_coefficient_kwh);
+        x86_cpu_coefficient_kwh = Utils.doubleParam(params, "x86_cpu_coefficient_kwh", x86_cpu_coefficient_kwh);
+        arm_cpu_coefficient_kwh = Utils.doubleParam(params, "arm_cpu_coefficient_kwh", arm_cpu_coefficient_kwh);
         log.info("memory_coefficient: {}", memory_coefficient_kwh);
         log.info("x86_cpu_coefficient: {}", x86_cpu_coefficient_kwh);
         log.info("arm_cpu_coefficient: {}", arm_cpu_coefficient_kwh);
