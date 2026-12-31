@@ -314,6 +314,12 @@ class WaterAWSTest {
         // --- No data / unknown ---
 
         @Test
+        void waterStressFallsBackToTheCountry() {
+            // me-south-1 (Bahrain): Aqueduct has no data for the Capital province
+            assertEquals(4, Water.WaterStats.getWaterStressCategory(Provider.AWS, "me-south-1"));
+        }
+
+        @Test
         void waterStressNullForSingapore() {
             // ap-southeast-1 (Singapore): Aqueduct has no data for Singapore
             assertNull(Water.WaterStats.getWaterStressCategory(Provider.AWS, "ap-southeast-1"));
