@@ -22,11 +22,14 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import static com.digitalpebble.spruce.CURColumn.PRODUCT_PRODUCT_FAMILY;
+import static com.digitalpebble.spruce.SpruceColumn.COVERAGE_GAP;
 import static com.digitalpebble.spruce.SpruceColumn.EMBODIED_EMISSIONS;
 import static com.digitalpebble.spruce.SpruceColumn.ENERGY_USED;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StorageTest {
 
@@ -84,6 +87,27 @@ class StorageTest {
         Map<Column, Object> enriched = new HashMap<>();
         storage.enrich(row, enriched);
         assertFalse(enriched.containsKey(EMBODIED_EMISSIONS));
+    }
+
+    /** product_product_family is optional: without it an unknown storage type has no impact and no gap. */
+    @Test
+    void unknownStorageTypeWithoutProductFamily() {
+        Object[] values = new Object[]{"Storage", 1d, "SomeUsageType", "SomeService", "GB-Mo"};
+        Map<Column, Object> enriched = new HashMap<>();
+        storage.enrich(new GenericRowWithSchema(values, schema), enriched);
+        assertTrue(enriched.isEmpty());
+    }
+
+    @Test
+    void unknownStorageTypeRecordsCoverageGap() {
+        StructType withFamily = schema.add(PRODUCT_PRODUCT_FAMILY.getLabel(), PRODUCT_PRODUCT_FAMILY.getType());
+        Object[] values = new Object[withFamily.size()];
+        System.arraycopy(new Object[]{"Storage", 1d, "SomeUsageType", "SomeService", "GB-Mo"}, 0, values, 0, 5);
+        values[values.length - 1] = "Storage";
+        Map<Column, Object> enriched = new HashMap<>();
+        storage.enrich(new GenericRowWithSchema(values, withFamily), enriched);
+        assertEquals("storage_usage_type=SomeUsageType", enriched.get(COVERAGE_GAP));
+        assertFalse(enriched.containsKey(ENERGY_USED));
     }
 
     /**

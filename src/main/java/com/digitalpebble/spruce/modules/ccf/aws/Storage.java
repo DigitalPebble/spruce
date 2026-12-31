@@ -77,7 +77,7 @@ public class Storage implements EnrichmentModule {
     protected RowColumn usageAmount = USAGE_AMOUNT;
     protected RowColumn serviceCode = PRODUCT_SERVICE_CODE;
     protected RowColumn pricingUnit = PRICING_UNIT;
-    /** Only used for debug logging; absent from FOCUS reports. */
+    /** Optional: only used to record a coverage gap; absent from FOCUS reports. */
     protected RowColumn productFamily = PRODUCT_PRODUCT_FAMILY;
 
     @Override
@@ -216,7 +216,7 @@ public class Storage implements EnrichmentModule {
         }
 
         // Log so that can improve coverage in the longer term
-        String product_product_family = productFamily != null ? productFamily.getString(row) : null;
+        String product_product_family = productFamily != null ? productFamily.getString(row, true) : null;
         if ("Storage".equals(product_product_family)) {
             log.debug("Storage type not found for {} {}", operation, usage_type);
             addCoverageGap(enrichedValues, "storage_usage_type", usage_type);
