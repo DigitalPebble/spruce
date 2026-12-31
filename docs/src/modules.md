@@ -203,11 +203,15 @@ removed before the lookup: `db.` for RDS, `mq.` for Amazon MQ, `cache.` for Elas
 normalised: `product_instance_type` already reads `m5.large` for an Amazon MQ broker, while the
 matching `SkuMeter` still reads `mq.m5.large`.
 
-Amazon MQ is also the one service here that does not bill per instance. A clustered deployment is
+Amazon MQ and RDS do not always bill per instance. A clustered Amazon MQ deployment is
 charged one *cluster*-hour whatever its size, so a three-node RabbitMQ cluster running for an hour
 appears as a single unit of `USE1-RabbitMQ-3-InstanceUsage:mq.m5.large`. The node count is read
 back from the usage type and applied to both the energy and the embodied impacts; usage types
 carrying no such marker are treated as a single instance, and `Multi-AZ` as two.
+
+RDS charges one instance-hour for a Multi-AZ deployment, standbys included. `Multi-AZUsage` and
+`MirrorUsage` (SQL Server) count as two instances, and `Multi-AZClusterUsage`, which has two readable
+standbys, as three. A standby gets the same estimates as the primary.
 
 On Azure, the instance type is read from the meter name of the `Virtual Machines` category. Spot and
 Low Priority VMs get the same estimates as the regular VMs of that type. The exports leave out the
