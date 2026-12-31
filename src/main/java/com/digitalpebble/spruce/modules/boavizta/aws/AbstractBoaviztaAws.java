@@ -37,7 +37,8 @@ import static com.digitalpebble.spruce.CURColumn.USAGE_AMOUNT;
  * <em>cluster</em>-hour whatever the deployment size: a three-node RabbitMQ cluster running for an
  * hour is a single unit of {@code USE1-RabbitMQ-3-InstanceUsage:mq.m5.large}, described in the CUR
  * as "3-node cluster mq.m5.large hour". The usage amount is scaled by the node count read back
- * from the usage type, otherwise such clusters would be counted as a single broker.
+ * from the usage type, otherwise such clusters would be counted as a single broker. RDS does the
+ * same for Multi-AZ deployments, where one instance-hour covers the primary and its standbys.
  *
  * <p>Subclasses only need to plug in the lookup variant via {@link #lookupImpacts(String)}.
  */
@@ -45,6 +46,9 @@ abstract class AbstractBoaviztaAws extends AbstractBoaviztaModule {
 
     private static final String INSTANCE_USAGE = "-InstanceUsage";
     private static final String MULTI_AZ = "-Multi-AZ";
+    private static final String RDS_MULTI_AZ = "Multi-AZUsage:";
+    private static final String RDS_MULTI_AZ_CLUSTER = "Multi-AZClusterUsage:";
+    private static final String RDS_MIRROR = "MirrorUsage:";
 
     private static final Column[] COLUMNS_NEEDED = new Column[]{
             PRODUCT_INSTANCE_TYPE, PRODUCT_SERVICE_CODE, LINE_ITEM_OPERATION, LINE_ITEM_PRODUCT_CODE, USAGE_AMOUNT,
@@ -100,11 +104,22 @@ abstract class AbstractBoaviztaAws extends AbstractBoaviztaModule {
      * Number of instances covered by one billed unit of {@code usageType}. Amazon MQ encodes the
      * deployment size in the usage type: {@code RabbitMQ-3-InstanceUsage} is a three-node cluster
      * and {@code ActiveMQ-Multi-AZ-InstanceUsage} an active/standby pair, while a single-broker
-     * deployment carries no marker at all. Everything else bills per instance, so returns 1.
+     * deployment carries no marker at all. RDS bills a primary and its standby as one unit of
+     * {@code Multi-AZUsage} ({@code MirrorUsage} for SQL Server), and a primary with two readable
+     * standbys as one unit of {@code Multi-AZClusterUsage}. Everything else bills per instance, so
+     * returns 1.
+     *
+     * @see <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-east-1/index.csv">RDS price list</a>
      */
     static int nodeCount(String usageType) {
         if (usageType == null) {
             return 1;
+        }
+        if (usageType.contains(RDS_MULTI_AZ_CLUSTER)) {
+            return 3;
+        }
+        if (usageType.contains(RDS_MULTI_AZ) || usageType.contains(RDS_MIRROR)) {
+            return 2;
         }
         int marker = usageType.indexOf(INSTANCE_USAGE);
         if (marker < 0) {

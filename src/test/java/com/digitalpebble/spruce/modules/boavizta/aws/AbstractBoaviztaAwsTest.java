@@ -137,6 +137,17 @@ class AbstractBoaviztaAwsTest {
         assertNotNull(enriched.get(SpruceColumn.ENERGY_USED));
     }
 
+    @Test
+    void rdsMultiAzCountsTheStandby() {
+        module.impactsByType.put("m5.large", new Impacts(1.0, 2.0, 3.0));
+        Map<Column, Object> enriched = enrich("db.m5.large", "AmazonRDS", "CreateDBInstance:0014",
+                "AmazonRDS", 10.0, "EUW2-Multi-AZUsage:db.m5.large");
+
+        assertEquals(20.0, (double) enriched.get(SpruceColumn.ENERGY_USED), 1e-12);
+        assertEquals(40.0, (double) enriched.get(SpruceColumn.EMBODIED_EMISSIONS), 1e-12);
+        assertEquals(60.0, (double) enriched.get(SpruceColumn.EMBODIED_ADP), 1e-12);
+    }
+
     @ParameterizedTest
     @MethodSource("nodeCounts")
     void nodeCountReadFromUsageType(String usageType, int expected) {
@@ -149,6 +160,14 @@ class AbstractBoaviztaAwsTest {
                 Arguments.of("USE1-ActiveMQ-Multi-AZ-InstanceUsage:mq.m5.large", 2),
                 Arguments.of("USE1-ActiveMQ-InstanceUsage:mq.m5.large", 1),
                 Arguments.of("USE1-RabbitMQ-InstanceUsage:mq.m7g.large", 1),
+                // RDS: primary and standby, with or without a region prefix
+                Arguments.of("Multi-AZUsage:db.m5.large", 2),
+                Arguments.of("EUW2-Multi-AZUsage:db.m5.large", 2),
+                Arguments.of("EUW2-MirrorUsage:db.m6i.xl", 2),
+                // RDS: primary and two readable standbys
+                Arguments.of("Multi-AZClusterUsage:db.m5d.large", 3),
+                Arguments.of("EUW2-Multi-AZClusterUsage:db.m5d.large", 3),
+                Arguments.of("EUW2-InstanceUsage:db.m5.large", 1),
                 // meters without the marker at all bill per instance
                 Arguments.of("EUW2-BoxUsage:t3.xlarge", 1),
                 Arguments.of("InstanceUsage:db.t3.micro", 1),
