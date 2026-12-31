@@ -42,6 +42,8 @@ public class Networking extends com.digitalpebble.spruce.modules.aws.Networking{
     protected RowColumn meterCategory = AzureColumn.METER_CATEGORY;
     protected RowColumn meterSubCategory = AzureColumn.METER_SUBCATEGORY;
     protected RowColumn quantity = AzureColumn.QUANTITY;
+    /** Identifies the transfer in the coverage gaps when there is no subcategory. */
+    protected RowColumn meterName = AzureColumn.METER_NAME;
 
     @Override
     public void bindReportFormat(ReportFormat reportFormat) {
@@ -49,16 +51,18 @@ public class Networking extends com.digitalpebble.spruce.modules.aws.Networking{
             meterCategory = AzureFOCUSColumn.X_SKU_METER_CATEGORY;
             meterSubCategory = AzureFOCUSColumn.X_SKU_METER_SUBCATEGORY;
             quantity = FOCUSColumn.CONSUMED_QUANTITY;
+            meterName = AzureFOCUSColumn.X_SKU_METER_NAME;
         } else {
             meterCategory = AzureColumn.METER_CATEGORY;
             meterSubCategory = AzureColumn.METER_SUBCATEGORY;
             quantity = AzureColumn.QUANTITY;
+            meterName = AzureColumn.METER_NAME;
         }
     }
 
     @Override
     public Column[] columnsNeeded() {
-        return new Column[]{meterCategory, meterSubCategory, quantity};
+        return new Column[]{meterCategory, meterSubCategory, quantity, meterName};
     }
 
     @Override
@@ -72,7 +76,9 @@ public class Networking extends com.digitalpebble.spruce.modules.aws.Networking{
 
         double network_coefficient = 0d;
 
-        if (transfer_type == null){
+        // e.g. "Standard Data Transfer Out", which has no subcategory
+        if (transfer_type == null || transfer_type.isBlank()) {
+            addCoverageGap(enrichedValues, "transfer_type", meterName.getString(row));
             return;
         }
 
