@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.HashMap;
@@ -105,12 +106,47 @@ class AbstractBoaviztaAzureTest {
                 Arguments.of("Virtual Machines", null, "1 Hour"),
                 // wrong meter category
                 Arguments.of("Storage", "Standard D11 v2", "1 Hour"),
-                Arguments.of("Network", "Standard D11 v2", "1 Hour"),
-                // wrong or missing unit of measure
-                Arguments.of("Virtual Machines", "Standard D11 v2", null),
-                Arguments.of("Virtual Machines", "Standard D11 v2", "1"),
-                Arguments.of("Virtual Machines", "Standard D11 v2", "1 Day")
+                Arguments.of("Network", "Standard D11 v2", "1 Hour")
         );
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "Standard D11 v2, NULL",
+            "Standard D11 v2, 1",
+            "Standard D11 v2, 1 Day",
+            "D2s v3 Spot, 1 Day",
+            // only the Spot meters are known to lack a unit
+            "D2s v3 Low Priority, NULL"
+    }, nullValues = "NULL")
+    void unsupportedUnitIsReportedAsCoverageGap(String meterName, String unit) {
+        Map<Column, Object> enriched = enrich("Virtual Machines", meterName, unit, 1.0);
+        assertEquals(Map.of(SpruceColumn.COVERAGE_GAP, "vm_unit=" + unit), enriched);
+        assertEquals(0, module.lookupCalls.get());
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "D2s v3 Spot, NULL, d2s_v3",
+            "D2s v3 Spot, 1 Hour, d2s_v3",
+            "D2 v3/D2s v3 Spot, NULL, d2s_v3",
+            "D2s v3 Low Priority, 1 Hour, d2s_v3",
+            "D2 v3/D2s v3 Low Priority, 1 Hour, d2s_v3",
+            "D3 v2/DS3 v2 Low Priority - Expired, 1 Hour, ds3_v2"
+    }, nullValues = "NULL")
+    void spotAndLowPriorityUseTheRegularInstanceType(String meterName, String unit, String instanceType) {
+        module.impactsByType.put(instanceType, new Impacts(1.0, 2.0, 3.0));
+        Map<Column, Object> enriched = enrich("Virtual Machines", meterName, unit, 24.0);
+        assertEquals(Map.of(
+                SpruceColumn.ENERGY_USED, 24.0,
+                SpruceColumn.EMBODIED_EMISSIONS, 48.0,
+                SpruceColumn.EMBODIED_ADP, 72.0), enriched);
+    }
+
+    @Test
+    void unknownSpotInstanceTypeIsReportedWithoutSuffix() {
+        Map<Column, Object> enriched = enrich("Virtual Machines", "B12ms Spot", null, 1.0);
+        assertEquals(Map.of(SpruceColumn.COVERAGE_GAP, "instance_type=b12ms"), enriched);
     }
 
     private Map<Column, Object> enrich(String meterCategory, String meterName,

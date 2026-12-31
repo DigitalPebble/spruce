@@ -18,6 +18,7 @@ import java.util.Map;
 
 import static com.digitalpebble.spruce.SpruceColumn.ENERGY_USED;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -52,6 +53,13 @@ class BoaviztAPIstaticTest {
     void virtualMachineRowIsEnriched() {
         Map<Column, Object> enriched = enrich("Virtual Machines", "D2ads v5", "1 Hour", 24d);
         assertNotNull(enriched.get(ENERGY_USED));
+    }
+
+    @Test
+    void spotRowWithoutUnitIsEnrichedLikeTheRegularVM() {
+        Map<Column, Object> regular = enrich("Virtual Machines", "D2 v3/D2s v3", "1 Hour", 24d);
+        assertNotNull(regular.get(ENERGY_USED));
+        assertEquals(regular, enrich("Virtual Machines", "D2s v3 Spot", null, 24d));
     }
 
     @Test
